@@ -200,19 +200,19 @@ class mcmyadmin extends eqLogic {
 
   /*     * **********************Getteur Setteur*************************** */
   
-	public function getmcstatus($url) {
+	public function getmcstatus($url = "") {
 		return $this->request($url . "&req=getstatus");
 	}
-	public function getmcversion($url) {
+	public function getmcversion($url = "") {
 		return $this->request($url . "&req=getversions");
 	}
-	public function getfullconfig($url) {
+	public function getfullconfig($url = "") {
 		return $this->request($url . "&req=getfullconfig");
 	}
-	public function getbackuplist($url) {
+	public function getbackuplist($url = "") {
 		return $this->request($url . "&req=getbackuplist");
 	}
-	public function getChat($url,$since) {
+	public function getChat($url = "",$since = 0) {
 		if($since >= 0) {
       return $this->request($url . "&req=getchat&since=" . $since);
 		}
@@ -222,27 +222,11 @@ class mcmyadmin extends eqLogic {
       return $this->request($url . "&req=sendchat&message=" . urlencode($message));
 		}
 	}
-  public function exec_command($url,$commandname) {
-    return $this->request($url . "&req=" . $commandname);
-  }
   
   public function login($url) {
-    $result = $this->request($url . "&req=login" . "&Token=");
-    if ($result == "") {
-      return "";
-    }
-    if($result['status'] == 200){
-      return $result['MCMASESSIONID'];
-    }
-    if($result['status'] == 403){
-      return "403"; // Forbidden
-    }
-    if($result['status'] == 429){
-      return "429"; // Too many requests
-    }
-    return "";
+    return $this->request($url . "&req=login" . "&Token=");
   }
-  public function request($url) {
+  public function request($url = "") {
     $request_http = new com_http($url);
     $request_http->setNoReportError(true);
     $request_http->setHeader(array('Content-type: application/json','Accept: application/json'));
@@ -366,33 +350,41 @@ class mcmyadminCmd extends cmd {
     $args['Password'] = $password;
     $param = http_build_query($args);
     $url = $protocol . '://' . $adresse . ':' . $port . '/data.json?' . $param;
+    $resultLogin = array();
+    $MCMASESSIONID = "";
     if(isset($_options['MCMASESSIONID'])) {
       $MCMASESSIONID = $_options['MCMASESSIONID'];
     }
     else {
-      $MCMASESSIONID = $eqlogic->login($url); // login si pas de token
-    }
-    if($MCMASESSIONID == "") {
-      $eqlogic->checkAndUpdateCmd('state', "-1");
-      $eqlogic->checkAndUpdateCmd('state_text', "{{hors ligne}}");
-      $eqlogic->checkAndUpdateCmd('users', 0);
-      $eqlogic->checkAndUpdateCmd('userlist', "");
-      $eqlogic->checkAndUpdateCmd('ram', 0);
-      $eqlogic->checkAndUpdateCmd('starttime', "[ unknown ]");
-      $eqlogic->checkAndUpdateCmd('cpuusage', 0);
-      $eqlogic->checkAndUpdateCmd('chat', "");
-      $eqlogic->checkAndUpdateCmd('failed', "");
-      $eqlogic->checkAndUpdateCmd('failmsg', "");
-      return false;
-    }
-    if($MCMASESSIONID == "403" || $MCMASESSIONID == "429") {
-      $eqlogic->checkAndUpdateCmd('state', "-1");
-      $eqlogic->checkAndUpdateCmd('state_text', "{{identifiants incorrects}}");
-      return false;
+      $resultLogin = $eqlogic->login($url); // login si pas de token
+      if($resultLogin == "" || !isset($resultLogin["status"]) || $resultLogin["status"] == "500") {
+        $eqlogic->checkAndUpdateCmd('state', "-1");
+        $eqlogic->checkAndUpdateCmd('state_text', "{{hors ligne}}");
+        $eqlogic->checkAndUpdateCmd('users', 0);
+        $eqlogic->checkAndUpdateCmd('userlist', "");
+        $eqlogic->checkAndUpdateCmd('ram', 0);
+        $eqlogic->checkAndUpdateCmd('starttime', "[ unknown ]");
+        $eqlogic->checkAndUpdateCmd('cpuusage', 0);
+        $eqlogic->checkAndUpdateCmd('chat', "");
+        $eqlogic->checkAndUpdateCmd('failed', "");
+        $eqlogic->checkAndUpdateCmd('failmsg', "");
+        return false;
+      }
+      if($resultLogin["status"] == "403" || $resultLogin["status"] == "429") {
+        $eqlogic->checkAndUpdateCmd('state', "-1");
+        $eqlogic->checkAndUpdateCmd('state_text', "{{identifiants incorrects}}");
+        return false;
+      }
+      $MCMASESSIONID = $resultLogin["MCMASESSIONID"] ?? "";
+      if ($MCMASESSIONID == "") {
+        $eqlogic->checkAndUpdateCmd('state', "-1");
+        $eqlogic->checkAndUpdateCmd('state_text', "{{erreur de connexion}}");
+        return false;
+      }
     }
     switch ($this->getLogicalId()) { //vérifie le logicalid de la commande
       default:
-        $info = $eqlogic->exec_command($url . "&MCMASESSIONID=" . $MCMASESSIONID,$this->getLogicalId());
+        $info = $eqlogic->request($url . "&MCMASESSIONID=" . $MCMASESSIONID . "&req=" . $this->getLogicalId());
         if ($info['status'] != 200) {
           break;
         }
@@ -403,17 +395,17 @@ class mcmyadminCmd extends cmd {
         if ($info['status'] != 200) {
           break;
         }
-        $playerlist = array();
+        $playerList = array();
         if(count($info['userinfo']) > 0) {
           $eqlogic->checkAndUpdateCmd('users', count($info['userinfo']));
           foreach($info['userinfo'] as $user => $values) {
-            $playerlist[] = $values['Name'] . "-:-" . $values['IP'] . "-:-" . date("Y-m-d H:i:s", substr($values['ConnectTime'],6,-5));
+            $playerList[] = ['name' => $values['Name'], 'ip' => $values['IP'], 'time' => date("Y-m-d H:i:s", substr($values['ConnectTime'],6,-5))];
           }
-          $playerlist = implode("-!-", $playerlist);
+          $playerList = json_encode($playerList);
         }
         else {
           $eqlogic->checkAndUpdateCmd('users', 0);
-          $playerlist = "";
+          $playerList = "";
         }
         $eqlogic->checkAndUpdateCmd('state', $info['state']);
         switch($info['state'])
@@ -444,7 +436,7 @@ class mcmyadminCmd extends cmd {
         $eqlogic->checkAndUpdateCmd('failmsg', $info['failmsg']);
         //$eqlogic->set_limit_element('users',0,$info['maxusers']);
         $eqlogic->checkAndUpdateCmd('usermax', $info['maxusers']);
-        $eqlogic->checkAndUpdateCmd('userlist', $playerlist);
+        $eqlogic->checkAndUpdateCmd('userlist', $playerList);
         $eqlogic->checkAndUpdateCmd('time', $info['time']);
         //$eqlogic->set_limit_element('ram',0,$info['maxram']);
         $eqlogic->checkAndUpdateCmd('ram', $info['ram']);
@@ -481,47 +473,47 @@ class mcmyadminCmd extends cmd {
         if ($info['status'] != 200) {
           break;
         }
-        $list = array();
+        $backupList = array();
         if(count($info['backuplist']) > 0) {
           foreach($info['backuplist'] as $user => $values) {
-            //$list[] = $values['Name'] . "-:-" . $values['IP'] . "-:-" . date("Y-m-d H:i:s", substr($values['ConnectTime'],6,-5));
+            $backupList[] = ['name' => $values['Name'], 'date' => date("Y-m-d H:i:s", substr($values['Date'],6,-5)), 'size' => $values['Size']];
           }
-          $list = implode("-!-", $list);
+          $backupList = json_encode($backupList);
         }
         else {
-          $list = "";
+          $backupList = "";
         }
-        $eqlogic->checkAndUpdateCmd('backuplist', $list);
+        $eqlogic->checkAndUpdateCmd('backuplist', $backupList);
       break;
       case 'refresh_config': // exec commande si refresh_chat ou refresh
         $info = $eqlogic->getfullconfig($url . "&MCMASESSIONID=" . $MCMASESSIONID);
         if ($info['status'] != 200) {
           break;
         }
-        $list = array();
+        $configList = array();
         if(count($info['settings']) > 0) {
-          foreach($info['settings'] as $user => $values) {
-            $list[] = $user . "-:-" . $values;
+          foreach($info['settings'] as $name => $value) {
+            $configList[] = ['name' => $name, 'value' => $value];
           }
-          $list = implode("-!-", $list);
+          $configList = json_encode($configList);
         }
         else {
-          $list = "";
+          $configList = "";
         }
-        $eqlogic->checkAndUpdateCmd('configlist', $list);
+        $eqlogic->checkAndUpdateCmd('configlist', $configList);
       break;
       case 'refresh_chat': // exec commande si refresh_chat ou refresh
         $info = $eqlogic->getChat($url . "&MCMASESSIONID=" . $MCMASESSIONID,$chatoffset);
         if ($info['status'] != 200) {
           break;
         }
-        $chatlist = array();
+        $chatList = array();
         if(count($info['chatdata']) > 0) {
           $nbr_chat_impr = 0;
           $nbr_ligne_max = config::byKey('nbrchatlineshow', 'mcmyadmin');
           foreach(array_reverse($info['chatdata']) as $user => $values) { // reverse pour afficher les derniers messages en premier
             if ($values['isChat']) {
-              $chatlist[] = date("Y-m-d H:i:s", substr($values['time'],6,-5)) . '-:-' . $values['user'] . '-:-' . $values['message'];
+              $chatList[] = ['user' => $values['user'], 'message' => $values['message'], 'time' => date("Y-m-d H:i:s", substr($values['time'],6,-5))];
               $nbr_chat_impr++;
               if ($nbr_chat_impr >= $nbr_ligne_max) {
                 $eqlogic->checkAndUpdateCmd("chatoffset", intval($values["timestamp"]-1));
@@ -529,15 +521,13 @@ class mcmyadminCmd extends cmd {
               }
             }
           }
+          $chatList = array_reverse($chatList);
           if ($nbr_chat_impr < $nbr_ligne_max) {
             $eqlogic->checkAndUpdateCmd("chatoffset", 0);
           }
-          $chatlist = implode("-!-", array_reverse($chatlist));
         }
-        else {
-          $chatlist = "";
-        }
-        $eqlogic->checkAndUpdateCmd('chat', $chatlist);
+        $chatList = json_encode($chatList);
+        $eqlogic->checkAndUpdateCmd('chat', $chatList);
         if (intval($info["timestamp"]) < $chatoffset) {
           $eqlogic->checkAndUpdateCmd("chatoffset", 0);
           $cmd = $eqlogic->getCmd(null, 'refresh_chat');

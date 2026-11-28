@@ -1,6 +1,11 @@
 # jeedom_mcmyadmin
 
-un appel à l'api se fait de la manière ci-dessous :
+## Description
+Plugin Jeedom pour connecter un serveur mcmyadmin à Jeedom.
+
+## API
+
+Un appel à l'api se fait de la manière ci-dessous :
 
 http://__ip_ou_dns__:__port_interface_admin__/__chemin(facultatif)__?req=__requete__&__arguments_requis_en_fonction_de_la_requete_choisis__&__MCMASESSIONID(sur toute les commande sauf login)__&__Token=(a utiliser sur la commande login)__
 
