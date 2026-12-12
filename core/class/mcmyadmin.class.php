@@ -21,32 +21,50 @@ require_once __DIR__  . '/../../../../core/php/core.inc.php';
 class mcmyadmin extends eqLogic {
   /*     * *************************Attributs****************************** */
 
-  /*
-  * Permet de définir les possibilités de personnalisation du widget (en cas d'utilisation de la fonction 'toHtml' par exemple)
-  * Tableau multidimensionnel - exemple: array('custom' => true, 'custom::layout' => false)
-  public static $_widgetPossibility = array();
-  */
-
-  /*
-  * Permet de crypter/décrypter automatiquement des champs de configuration du plugin
-  * Exemple : "param1" & "param2" seront cryptés mais pas "param3"
-  public static $_encryptConfigKey = array('param1', 'param2');
-  */
+  /** @var array|null définitions des commandes (cache) */
+  private static $_commandDefinitions = null;
 
   /*     * ***********************Methode static*************************** */
 
-  /*
-  * Fonction exécutée automatiquement toutes les minutes par Jeedom
-  */
+  /** Fonction exécutée automatiquement toutes les minutes par Jeedom */
   public static function cron() {
-    foreach (self::byType('mcmyadmin', true) as $mcmyadmin) { //parcours tous les équipements actifs du plugin
-      $cmd = $mcmyadmin->getCmd(null, 'refresh');
+    foreach (self::byType(__CLASS__, true) as $eqLogic) {
+      $cmd = $eqLogic->getCmd('action', 'refresh');
       if (!is_object($cmd)) {
         continue;
       }
-      $cmd->execCmd();
+      try {
+        $cmd->execCmd();
+      } catch (Exception $e) {
+        log::add(__CLASS__, 'error', $eqLogic->getHumanName() . ' : ' . $e->getMessage());
+      }
     }
   }
+
+  /**
+   * Commandes de l'équipement, lues dans core/config/commands.json et indexées par logicalId.
+   * Les noms y sont écrits {{ainsi}} : le workflow de traduction les extrait sous la clé
+   * du fichier JSON, et ils sont traduits ici avec cette même clé.
+   *
+   * @return array logicalId => définition (nom traduit)
+   */
+  public static function getCommandDefinitions() {
+    if (self::$_commandDefinitions === null) {
+      self::$_commandDefinitions = array();
+      $file = __DIR__ . '/../config/commands.json';
+      $config = json_decode(file_get_contents($file), true);
+      if (!is_array($config) || !isset($config['commands'])) {
+        log::add(__CLASS__, 'error', __('Définition des commandes invalide :', __FILE__) . ' ' . $file);
+        return self::$_commandDefinitions;
+      }
+      foreach ($config['commands'] as $command) {
+        $command['name'] = translate::exec($command['name'], 'plugins/' . __CLASS__ . '/core/config/commands.json');
+        self::$_commandDefinitions[$command['logicalId']] = $command;
+      }
+    }
+    return self::$_commandDefinitions;
+  }
+
   /*     * *********************Méthodes d'instance************************* */
 
   // Fonction exécutée automatiquement avant la création de l'équipement
@@ -57,112 +75,45 @@ class mcmyadmin extends eqLogic {
     $this->setIsVisible(1);
   }
 
-  // Fonction exécutée automatiquement après la création de l'équipement
-  public function postInsert() {
-  }
-
-  // Fonction exécutée automatiquement avant la mise à jour de l'équipement
-  public function preUpdate() {
-  }
-
-  // Fonction exécutée automatiquement après la mise à jour de l'équipement
-  public function postUpdate() {
-  }
-
-  // Fonction exécutée automatiquement avant la sauvegarde (création ou mise à jour) de l'équipement
-  public function preSave() {
-  }
-
   // Fonction exécutée automatiquement après la sauvegarde (création ou mise à jour) de l'équipement
-  public function set_limit_element($cmd,$mini,$maxi){
-    $element = $this->getCmd(null, $cmd);
-    if (is_object($element)) {
-      if (($element->getConfiguration('maxValue', "") != $maxi) || ($element->getConfiguration('minValue', "") != $mini)) {
-        $element->setConfiguration('maxValue', $maxi);
-        $element->setConfiguration('minValue', $mini);
-        $element->save();
-      }
-    }
-  }
-
-  // Fonction exécutée automatiquement après la sauvegarde (création ou mise à jour) de l'équipement
-  private function create_element($newcmd,$newname,$newtype,$newsubtype,$newunit = "",$newtemplate = 'default'){
-    $newelement = $this->getCmd(null, $newcmd);
-    if (!is_object($newelement)) {
-      $newelement = new mcmyadminCmd();
-      $newelement->setName(__($newname, __FILE__));
-    }
-    $newelement->setEqLogic_id($this->getId());
-    $newelement->setLogicalId($newcmd);
-    $newelement->setType($newtype);
-    $newelement->setSubType($newsubtype);
-    $newelement->setTemplate('dashboard',$newtemplate);
-    if ($newtype == 'info') {
-      $newelement->setGeneric_type('GENERIC_INFO');
-    } else {
-      $newelement->setGeneric_type('GENERIC_ACTION');
-    }
-    if ($newunit != "") {
-      $newelement->setUnite($newunit);
-    }
-    $newelement->save();
-  }
-
   public function postSave() {
-    $this->create_element('refresh','Rafraichir','action','other');
-    $this->create_element('sleepserver','sleep','action','other');
-    $this->create_element('startserver','start','action','other');
-    $this->create_element('stopserver','stop','action','other');
-    $this->create_element('killserver','kill','action','other');
-    $this->create_element('reload','reload','action','other');
-    $this->create_element('restartserver','restart','action','other');
-    $this->create_element('refresh_chat','refresh_chat','action','other');
-    $this->create_element('refresh_version','refresh_version','action','other');
-    $this->create_element('refresh_config','refresh_config','action','other');
-    $this->create_element('refresh_backuplist','refresh_backuplist','action','other');
-    
-    $this->create_element('sendchat','send','action','message');
-    $this->create_element('chat','chat','info','string');
-    $this->create_element('chatoffset','chatoffset','info','numeric');
-    $element = $this->getCmd(null, 'chatoffset');
-    if (is_object($element)) {
-      $element->setIsVisible(0);
-      $element->save();
-    }
-
-    $this->create_element('cpuusage','cpuusage','info','string', '%');
-    $this->create_element('ram','ram','info','string','Mo');
-    $this->create_element('rammax','rammax','info','string','Mo');
-    $this->create_element('users','users','info','string');
-    $this->create_element('usermax','usermax','info','string');
-    $element = $this->getCmd(null, 'sendchat');
-    if (is_object($element)) {
-      $element->setDisplay('title_disable', '1');
-      $element->save();
-    }
-
-    $this->create_element('state','state','info','string');
-    $this->create_element('state_text','state_text','info','string');
-    
-
-    $this->create_element('failed','failed','info','string');
-    $this->create_element('failmsg','failmsg','info','string');
-    $this->create_element('userlist','userlist','info','string');
-    $this->create_element('configlist','configlist','info','string');
-    $this->create_element('backuplist','backuplist','info','string');
-    $this->create_element('time','time','info','string');
-    $this->create_element('starttime','starttime','info','string');
-    
-    $this->create_element('backend','backend','info','string');
-    $this->create_element('mc','mc','info','string');
+    $this->createCommands();
   }
 
-  // Fonction exécutée automatiquement avant la suppression de l'équipement
-  public function preRemove() {
-  }
-
-  // Fonction exécutée automatiquement après la suppression de l'équipement
-  public function postRemove() {
+  /**
+   * Crée les commandes manquantes et met à jour type / sous-type des existantes.
+   * Le nom, la visibilité, l'unité et l'affichage ne sont fixés qu'à la création :
+   * les choix de l'utilisateur sont ensuite conservés.
+   */
+  public function createCommands() {
+    $order = count($this->getCmd());
+    foreach (self::getCommandDefinitions() as $logicalId => $definition) {
+      $cmd = $this->getCmd(null, $logicalId);
+      if (!is_object($cmd)) {
+        $cmd = new mcmyadminCmd();
+        $cmd->setEqLogic_id($this->getId());
+        $cmd->setLogicalId($logicalId);
+        $name = $definition['name'];
+        if (is_object(cmd::byEqLogicIdCmdName($this->getId(), $name))) {
+          $name .= ' (' . $logicalId . ')';
+        }
+        $cmd->setName($name);
+        $cmd->setOrder($order++);
+        $cmd->setIsVisible((isset($definition['visible']) && !$definition['visible']) ? 0 : 1);
+        if (isset($definition['unit'])) {
+          $cmd->setUnite($definition['unit']);
+        }
+        if (isset($definition['display']) && is_array($definition['display'])) {
+          foreach ($definition['display'] as $key => $value) {
+            $cmd->setDisplay($key, $value);
+          }
+        }
+      }
+      $cmd->setType($definition['type']);
+      $cmd->setSubType($definition['subType']);
+      $cmd->setGeneric_type($definition['type'] == 'info' ? 'GENERIC_INFO' : 'GENERIC_ACTION');
+      $cmd->save();
+    }
   }
 
   /*
@@ -176,162 +127,144 @@ class mcmyadmin extends eqLogic {
     $this->setConfiguration('password', utils::encrypt($this->getConfiguration('password')));
   }
 
-  /*
-  * Permet de modifier l'affichage du widget (également utilisable par les commandes)
-  public function toHtml($_version = 'dashboard') {}
-  */
+  /*     * **********************API McMyAdmin*************************** */
 
-  /*
-  * Permet de déclencher une action avant modification d'une variable de configuration du plugin
-  * Exemple avec la variable "param3"
-  public static function preConfig_param3( $value ) {
-    // do some checks or modify on $value
-    return $value;
+  public function getmcstatus($url = "") {
+    return $this->request($url . "&req=getstatus");
   }
-  */
-
-  /*
-  * Permet de déclencher une action après modification d'une variable de configuration du plugin
-  * Exemple avec la variable "param3"
-  public static function postConfig_param3($value) {
-    // no return value
+  public function getmcversion($url = "") {
+    return $this->request($url . "&req=getversions");
   }
-  */
-
-  /*     * **********************Getteur Setteur*************************** */
-  
-	public function getmcstatus($url = "") {
-		return $this->request($url . "&req=getstatus");
-	}
-	public function getmcversion($url = "") {
-		return $this->request($url . "&req=getversions");
-	}
-	public function getfullconfig($url = "") {
-		return $this->request($url . "&req=getfullconfig");
-	}
-	public function getbackuplist($url = "") {
-		return $this->request($url . "&req=getbackuplist");
-	}
-	public function getChat($url = "",$since = 0) {
-		if($since >= 0) {
+  public function getfullconfig($url = "") {
+    return $this->request($url . "&req=getfullconfig");
+  }
+  public function getbackuplist($url = "") {
+    return $this->request($url . "&req=getbackuplist");
+  }
+  public function getChat($url = "", $since = 0) {
+    if ($since >= 0) {
       return $this->request($url . "&req=getchat&since=" . $since);
-		}
-	}
-	public function sendChat($url,$message) {
-		if($message) {
+    }
+    return array();
+  }
+  public function sendChat($url, $message) {
+    if ($message) {
       return $this->request($url . "&req=sendchat&message=" . urlencode($message));
-		}
-	}
-  
+    }
+    return array();
+  }
+
   public function login($url) {
     return $this->request($url . "&req=login" . "&Token=");
   }
+
+  /**
+   * Appel de l'API McMyAdmin.
+   * @return array réponse décodée (tableau vide si le serveur ne répond pas)
+   */
   public function request($url = "") {
     $request_http = new com_http($url);
     $request_http->setNoReportError(true);
-    $request_http->setHeader(array('Content-type: application/json','Accept: application/json'));
-    $result=$request_http->exec();
+    $request_http->setHeader(array('Content-type: application/json', 'Accept: application/json'));
+    $result = $request_http->exec();
+    // le mot de passe est passé dans l'URL : il n'apparaît pas dans les logs
+    log::add(__CLASS__, 'debug', preg_replace('/([?&]Password=)[^&]*/', '$1***', $url));
     if ($result == "") {
-      return "";
+      return array();
     }
-    log::add('mcmyadmin','debug',$url);
-    log::add('mcmyadmin','debug',$result);
-    return json_decode($result,true);
+    log::add(__CLASS__, 'debug', $result);
+    $decoded = json_decode($result, true);
+    return is_array($decoded) ? $decoded : array();
   }
+
+  /*     * **********************Widget*************************** */
+
+  /**
+   * Charge le template du widget et y insère les fragments
+   * (#part:nom# => core/template/<version>/parts/nom.html), chacun traduit
+   * avec son propre chemin.
+   */
+  private static function loadWidgetTemplate($_version, $_name) {
+    $html = getTemplate('core', $_version, $_name, __CLASS__);
+    if ($html == '') {
+      return '';
+    }
+    $html = translate::exec($html, 'plugins/' . __CLASS__ . '/core/template/' . $_version . '/' . $_name . '.html');
+    return preg_replace_callback('/#part:([a-z0-9_]+)#/', function ($_matches) use ($_version) {
+      $file = __DIR__ . '/../template/' . $_version . '/parts/' . $_matches[1] . '.html';
+      if (!file_exists($file)) {
+        return '';
+      }
+      return translate::exec(file_get_contents($file), 'plugins/' . __CLASS__ . '/core/template/' . $_version . '/parts/' . $_matches[1] . '.html');
+    }, $html);
+  }
+
+  /** Données injectées dans le widget (commandes et valeurs, état de la communication). */
+  public function getWidgetData() {
+    $cmds = array();
+    foreach ($this->getCmd() as $cmd) {
+      if ($cmd->getLogicalId() == '') {
+        continue;
+      }
+      $entry = array('id' => $cmd->getId(), 'type' => $cmd->getType());
+      if ($cmd->getType() == 'info') {
+        $entry['value'] = $cmd->execCmd();
+        $entry['collectDate'] = $cmd->getCollectDate();
+      }
+      $cmds[$cmd->getLogicalId()] = $entry;
+    }
+    return array(
+      'eqId' => $this->getId(),
+      'cmds' => $cmds,
+      'communication' => array(
+        'last' => $this->getStatus('lastCommunication', ''),
+        'tries' => intval($this->getStatus('numberTryWithoutSuccess', 0)),
+      ),
+    );
+  }
+
   public function toHtml($_version = 'dashboard') {
     $replace = $this->preToHtml($_version);
     if (!is_array($replace)) {
       return $replace;
     }
     $version = jeedom::versionAlias($_version);
-    foreach ($this->getCmd('info') as $cmd) {
-      if (!is_object($cmd)) {
-        continue;
-      }
-      $replace['#' . $cmd->getLogicalId() . '#'] = $cmd->execCmd();
-      $replace['#' . $cmd->getLogicalId() . '_id#'] = $cmd->getId();
-      $replace['#' . $cmd->getLogicalId() . '_valueDate#']= date('d-m-Y H:i:s',strtotime($cmd->getValueDate()));
-      $replace['#' . $cmd->getLogicalId() . '_collectDate#'] =date('d-m-Y H:i:s',strtotime($cmd->getCollectDate()));
-      $replace['#' . $cmd->getLogicalId() . '_updatetime#'] =date('d-m-Y H:i:s',strtotime( $this->getConfiguration('updatetime')));
-      $replace['#lastCommunication#'] =date('d-m-Y H:i:s',strtotime($this->getStatus('lastCommunication')));
-      $replace['#numberTryWithoutSuccess#'] = $this->getStatus('numberTryWithoutSuccess', 0);
-      if ($cmd->getIsHistorized() == 1) {
-        $replace['#' . $cmd->getLogicalId() . '_history#'] = 'history cursor';
-      }
-    }
-    foreach ($this->getCmd('action') as $cmd) {
-      if (!is_object($cmd)) {
-        continue;
-      }
-      $replace['#' . $cmd->getLogicalId() . '_id#'] = $cmd->getId();
-      if ($cmd->getConfiguration('listValue', '') != '') {
-        $listOption = '';
-        $elements = explode(';', $cmd->getConfiguration('listValue', ''));
-        $foundSelect = false;
-        foreach ($elements as $element) {
-          list($item_val, $item_text) = explode('|', $element);
-          //$coupleArray = explode('|', $element);
-          $cmdValue = $cmd->getCmdValue();
-          if (is_object($cmdValue) && $cmdValue->getType() == 'info') {
-            if ($cmdValue->execCmd() == $item_val) {
-              $listOption .= '<option value="' . $item_val . '" selected>' . $item_text . '</option>';
-              $foundSelect = true;
-            } else {
-              $listOption .= '<option value="' . $item_val . '">' . $item_text . '</option>';
-            }
-          } else {
-            $listOption .= '<option value="' . $item_val . '">' . $item_text . '</option>';
-          }
-        }
-        //if (!$foundSelect) {
-        //	$listOption = '<option value="">Aucun</option>' . $listOption;
-        //}
-        //$replace['#listValue#'] = $listOption;
-        $replace['#' . $cmd->getLogicalId() . '_id_listValue#'] = $listOption;
-        $replace['#' . $cmd->getLogicalId() . '_listValue#'] = $listOption;
-      }
-    }
-    $parameters = $this->getDisplay('parameters');
-    if (is_array($parameters)) {
-      foreach ($parameters as $key => $value) {
-        $replace['#' . $key . '#'] = $value;
-      }
-    }
-    $replace['#heightconfiglist#'] = strval(intval($replace['#height#'])-70);
-    $replace['#widthconfiglist#'] = strval(intval($replace['#width#']));
-    $replace['#heightbackuplist#'] = strval(intval($replace['#height#'])-70);
-    $replace['#widthbackuplist#'] = strval(intval($replace['#width#']));
-    $replace['#heightchat#'] = strval(intval($replace['#height#'])-150);
-    $replace['#widthchat#'] = strval(intval($replace['#width#']));
-    $replace['#heightuserlist#'] = strval(intval($replace['#height#'])-70);
-    $replace['#widthuserlist#'] = strval(intval($replace['#width#']));
-    $widgetType = getTemplate('core', $version, 'box', __CLASS__);
-		return $this->postToHtml($_version, translate::exec(template_replace($replace, $widgetType), 'plugins/mcmyadmin/core/template/' . $version . '/box.html'));
-	}
+    // template vide (version mobile...) : template_replace bascule sur le rendu standard du core
+    $template = self::loadWidgetTemplate($version, 'mcmyadmin');
+    $replace['#eqLogic_class#'] = 'eqLogic_layout_default';
+    // en dernier : le contenu des données n'est plus modifié par les autres remplacements
+    $replace['#mc_data#'] = htmlspecialchars(json_encode($this->getWidgetData(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE), ENT_QUOTES, 'UTF-8');
+    return $this->postToHtml($_version, template_replace($replace, $template));
+  }
 }
 
 class mcmyadminCmd extends cmd {
-  /*     * *************************Attributs****************************** */
-
-  /*
-  public static $_widgetPossibility = array();
-  */
-
-  /*     * ***********************Methode static*************************** */
-
-
   /*     * *********************Methode d'instance************************* */
 
-  /*
-  * Permet d'empêcher la suppression des commandes même si elles ne sont pas dans la nouvelle configuration de l'équipement envoyé en JS
-  public function dontRemoveCmd() {
-    return true;
+  /** Libellé du statut renvoyé par McMyAdmin. */
+  public static function getStateText($_state) {
+    switch ((string) $_state) {
+      case '0':
+        return __('arrêté', __FILE__);
+      case '10':
+        return __('démarrage', __FILE__);
+      case '20':
+        return __('démarré', __FILE__);
+      case '30':
+        return __('arrêt', __FILE__);
+      case '40':
+        return __('redémarrage', __FILE__);
+      case '50':
+        return __('mise à jour', __FILE__);
+      default:
+        return __('inconnu', __FILE__);
+    }
   }
-  */
 
   // Exécution d'une commande
   public function execute($_options = array()) {
-    $eqlogic = $this->getEqLogic(); //récupère l'éqlogic de la commande $this
+    /** @var mcmyadmin $eqlogic */
+    $eqlogic = $this->getEqLogic();
     $adresse = $eqlogic->getConfiguration("adresse", "localhost");
     $port = $eqlogic->getConfiguration("port", "8080");
     $utilisateur = $eqlogic->getConfiguration("utilisateur", "admin");
@@ -341,8 +274,7 @@ class mcmyadminCmd extends cmd {
     $cmd = $eqlogic->getCmd(null, 'chatoffset');
     if (is_object($cmd)) {
       $chatoffset = intval($cmd->execCmd());
-    }
-    else {
+    } else {
       $chatoffset = 0;
     }
     $args = array();
@@ -350,173 +282,134 @@ class mcmyadminCmd extends cmd {
     $args['Password'] = $password;
     $param = http_build_query($args);
     $url = $protocol . '://' . $adresse . ':' . $port . '/data.json?' . $param;
-    $resultLogin = array();
     $MCMASESSIONID = "";
-    if(isset($_options['MCMASESSIONID'])) {
+    if (isset($_options['MCMASESSIONID'])) {
       $MCMASESSIONID = $_options['MCMASESSIONID'];
-    }
-    else {
+    } else {
       $resultLogin = $eqlogic->login($url); // login si pas de token
-      if($resultLogin == "" || !isset($resultLogin["status"]) || $resultLogin["status"] == "500") {
+      if (empty($resultLogin) || !isset($resultLogin["status"]) || $resultLogin["status"] == "500") {
         $eqlogic->checkAndUpdateCmd('state', "-1");
-        $eqlogic->checkAndUpdateCmd('state_text', "{{hors ligne}}");
+        $eqlogic->checkAndUpdateCmd('state_text', __('hors ligne', __FILE__));
         $eqlogic->checkAndUpdateCmd('users', 0);
         $eqlogic->checkAndUpdateCmd('userlist', "");
         $eqlogic->checkAndUpdateCmd('ram', 0);
-        $eqlogic->checkAndUpdateCmd('starttime', "[ unknown ]");
+        $eqlogic->checkAndUpdateCmd('starttime', __('inconnu', __FILE__));
         $eqlogic->checkAndUpdateCmd('cpuusage', 0);
         $eqlogic->checkAndUpdateCmd('chat', "");
         $eqlogic->checkAndUpdateCmd('failed', "");
         $eqlogic->checkAndUpdateCmd('failmsg', "");
         return false;
       }
-      if($resultLogin["status"] == "403" || $resultLogin["status"] == "429") {
+      if ($resultLogin["status"] == "403" || $resultLogin["status"] == "429") {
         $eqlogic->checkAndUpdateCmd('state', "-1");
-        $eqlogic->checkAndUpdateCmd('state_text', "{{identifiants incorrects}}");
+        $eqlogic->checkAndUpdateCmd('state_text', __('identifiants incorrects', __FILE__));
         return false;
       }
       $MCMASESSIONID = $resultLogin["MCMASESSIONID"] ?? "";
       if ($MCMASESSIONID == "") {
         $eqlogic->checkAndUpdateCmd('state', "-1");
-        $eqlogic->checkAndUpdateCmd('state_text', "{{erreur de connexion}}");
+        $eqlogic->checkAndUpdateCmd('state_text', __('erreur de connexion', __FILE__));
         return false;
       }
     }
     switch ($this->getLogicalId()) { //vérifie le logicalid de la commande
       default:
         $info = $eqlogic->request($url . "&MCMASESSIONID=" . $MCMASESSIONID . "&req=" . $this->getLogicalId());
-        if ($info['status'] != 200) {
+        if (($info['status'] ?? 0) != 200) {
           break;
         }
         sleep(5); // on attend 5 secondes pour laisser le temps au serveur de traiter la commande
       //break; // pas de break pour executer refresh
       case 'refresh':
         $info = $eqlogic->getmcStatus($url . "&MCMASESSIONID=" . $MCMASESSIONID);
-        if ($info['status'] != 200) {
+        if (($info['status'] ?? 0) != 200) {
           break;
         }
         $playerList = array();
-        if(count($info['userinfo']) > 0) {
+        if (isset($info['userinfo']) && is_array($info['userinfo']) && count($info['userinfo']) > 0) {
           $eqlogic->checkAndUpdateCmd('users', count($info['userinfo']));
-          foreach($info['userinfo'] as $user => $values) {
-            $playerList[] = ['name' => $values['Name'], 'ip' => $values['IP'], 'time' => date("Y-m-d H:i:s", substr($values['ConnectTime'],6,-5))];
+          foreach ($info['userinfo'] as $values) {
+            $playerList[] = ['name' => $values['Name'], 'ip' => $values['IP'], 'time' => date("Y-m-d H:i:s", substr($values['ConnectTime'], 6, -5))];
           }
           $playerList = json_encode($playerList);
-        }
-        else {
+        } else {
           $eqlogic->checkAndUpdateCmd('users', 0);
           $playerList = "";
         }
         $eqlogic->checkAndUpdateCmd('state', $info['state']);
-        switch($info['state'])
-        {
-          case "0":
-            $eqlogic->checkAndUpdateCmd('state_text', "{{arrêté}}");
-          break;
-          case "10":
-            $eqlogic->checkAndUpdateCmd('state_text', "{{démarrage}}");
-          break;
-          case "20":
-            $eqlogic->checkAndUpdateCmd('state_text', "{{démarré}}");
-          break;
-          case "30":
-            $eqlogic->checkAndUpdateCmd('state_text', "{{arrêt}}");
-          break;
-          case "40":
-            $eqlogic->checkAndUpdateCmd('state_text', "{{redémarrage}}");
-          break;
-          case "50":
-            $eqlogic->checkAndUpdateCmd('state_text', "{{mise à jour}}");
-          break;
-          default:
-            $eqlogic->checkAndUpdateCmd('state_text', "{{inconnu}}");
-          break;
-        }
+        $eqlogic->checkAndUpdateCmd('state_text', self::getStateText($info['state']));
         $eqlogic->checkAndUpdateCmd('failed', $info['failed']);
         $eqlogic->checkAndUpdateCmd('failmsg', $info['failmsg']);
-        //$eqlogic->set_limit_element('users',0,$info['maxusers']);
         $eqlogic->checkAndUpdateCmd('usermax', $info['maxusers']);
         $eqlogic->checkAndUpdateCmd('userlist', $playerList);
         $eqlogic->checkAndUpdateCmd('time', $info['time']);
-        //$eqlogic->set_limit_element('ram',0,$info['maxram']);
         $eqlogic->checkAndUpdateCmd('ram', $info['ram']);
         $eqlogic->checkAndUpdateCmd('rammax', $info['maxram']);
         $eqlogic->checkAndUpdateCmd('starttime', $info['starttime']);
         $eqlogic->checkAndUpdateCmd('cpuusage', $info['cpuusage']);
-        $cmd = $eqlogic->getCmd(null, 'refresh_version');
-        if (is_object($cmd)) {
-          $cmd->execCmd(['MCMASESSIONID'=>$MCMASESSIONID]);
+        foreach (array('refresh_version', 'refresh_backuplist', 'refresh_config', 'refresh_chat') as $logicalId) {
+          $cmd = $eqlogic->getCmd(null, $logicalId);
+          if (is_object($cmd)) {
+            $cmd->execCmd(['MCMASESSIONID' => $MCMASESSIONID]);
+          }
         }
-        $cmd = $eqlogic->getCmd(null, 'refresh_backuplist');
-        if (is_object($cmd)) {
-          $cmd->execCmd(['MCMASESSIONID'=>$MCMASESSIONID]);
-        }
-        $cmd = $eqlogic->getCmd(null, 'refresh_config');
-        if (is_object($cmd)) {
-          $cmd->execCmd(['MCMASESSIONID'=>$MCMASESSIONID]);
-        }
-        $cmd = $eqlogic->getCmd(null, 'refresh_chat');
-        if (is_object($cmd)) {
-          $cmd->execCmd(['MCMASESSIONID'=>$MCMASESSIONID]);
-        }
-      break;
+        break;
       case 'refresh_version':
         $info = $eqlogic->getmcVersion($url . "&MCMASESSIONID=" . $MCMASESSIONID);
-        if ($info['status'] != 200 && $info['status'] != 500) { // 500 = ?bug api mais retour data
+        $status = $info['status'] ?? 0;
+        if ($status != 200 && $status != 500) { // 500 = ?bug api mais retour data
           break;
         }
-        $eqlogic->checkAndUpdateCmd('backend', $info['backend']);
-        $eqlogic->checkAndUpdateCmd('mc', $info['mc']);
-      break;
+        $eqlogic->checkAndUpdateCmd('backend', $info['backend'] ?? '');
+        $eqlogic->checkAndUpdateCmd('mc', $info['mc'] ?? '');
+        break;
       case 'refresh_backuplist': // exec commande si refresh_chat ou refresh
         $info = $eqlogic->getbackuplist($url . "&MCMASESSIONID=" . $MCMASESSIONID);
-        if ($info['status'] != 200) {
+        if (($info['status'] ?? 0) != 200) {
           break;
         }
         $backupList = array();
-        if(count($info['backuplist']) > 0) {
-          foreach($info['backuplist'] as $user => $values) {
-            $backupList[] = ['name' => $values['Name'], 'date' => date("Y-m-d H:i:s", substr($values['Date'],6,-5)), 'size' => $values['Size']];
+        if (isset($info['backuplist']) && is_array($info['backuplist']) && count($info['backuplist']) > 0) {
+          foreach ($info['backuplist'] as $values) {
+            $backupList[] = ['name' => $values['Name'], 'date' => date("Y-m-d H:i:s", substr($values['Date'], 6, -5)), 'size' => $values['Size']];
           }
           $backupList = json_encode($backupList);
-        }
-        else {
+        } else {
           $backupList = "";
         }
         $eqlogic->checkAndUpdateCmd('backuplist', $backupList);
-      break;
+        break;
       case 'refresh_config': // exec commande si refresh_chat ou refresh
         $info = $eqlogic->getfullconfig($url . "&MCMASESSIONID=" . $MCMASESSIONID);
-        if ($info['status'] != 200) {
+        if (($info['status'] ?? 0) != 200) {
           break;
         }
         $configList = array();
-        if(count($info['settings']) > 0) {
-          foreach($info['settings'] as $name => $value) {
+        if (isset($info['settings']) && is_array($info['settings']) && count($info['settings']) > 0) {
+          foreach ($info['settings'] as $name => $value) {
             $configList[] = ['name' => $name, 'value' => $value];
           }
           $configList = json_encode($configList);
-        }
-        else {
+        } else {
           $configList = "";
         }
         $eqlogic->checkAndUpdateCmd('configlist', $configList);
-      break;
+        break;
       case 'refresh_chat': // exec commande si refresh_chat ou refresh
-        $info = $eqlogic->getChat($url . "&MCMASESSIONID=" . $MCMASESSIONID,$chatoffset);
-        if ($info['status'] != 200) {
+        $info = $eqlogic->getChat($url . "&MCMASESSIONID=" . $MCMASESSIONID, $chatoffset);
+        if (($info['status'] ?? 0) != 200) {
           break;
         }
         $chatList = array();
-        if(count($info['chatdata']) > 0) {
+        if (isset($info['chatdata']) && is_array($info['chatdata']) && count($info['chatdata']) > 0) {
           $nbr_chat_impr = 0;
           $nbr_ligne_max = config::byKey('nbrchatlineshow', 'mcmyadmin');
-          foreach(array_reverse($info['chatdata']) as $user => $values) { // reverse pour afficher les derniers messages en premier
+          foreach (array_reverse($info['chatdata']) as $values) { // reverse pour afficher les derniers messages en premier
             if ($values['isChat']) {
-              $chatList[] = ['user' => $values['user'], 'message' => $values['message'], 'time' => date("Y-m-d H:i:s", substr($values['time'],6,-5))];
+              $chatList[] = ['user' => $values['user'], 'message' => $values['message'], 'time' => date("Y-m-d H:i:s", substr($values['time'], 6, -5))];
               $nbr_chat_impr++;
               if ($nbr_chat_impr >= $nbr_ligne_max) {
-                $eqlogic->checkAndUpdateCmd("chatoffset", intval($values["timestamp"]-1));
+                $eqlogic->checkAndUpdateCmd("chatoffset", intval($values["timestamp"] - 1));
                 break;
               }
             }
@@ -528,27 +421,22 @@ class mcmyadminCmd extends cmd {
         }
         $chatList = json_encode($chatList);
         $eqlogic->checkAndUpdateCmd('chat', $chatList);
-        if (intval($info["timestamp"]) < $chatoffset) {
+        if (intval($info["timestamp"] ?? 0) < $chatoffset) {
           $eqlogic->checkAndUpdateCmd("chatoffset", 0);
           $cmd = $eqlogic->getCmd(null, 'refresh_chat');
           if (is_object($cmd)) {
-            $cmd->execCmd(['MCMASESSIONID'=>$MCMASESSIONID]);
+            $cmd->execCmd(['MCMASESSIONID' => $MCMASESSIONID]);
           }
         }
-      break;
+        break;
       case 'sendchat':
-        $info = $eqlogic->sendChat($url . "&MCMASESSIONID=" . $MCMASESSIONID,$_options['message']);
-        //if ($info['status'] != 200) {
-        //  break;
-        //}
+        $eqlogic->sendChat($url . "&MCMASESSIONID=" . $MCMASESSIONID, $_options['message'] ?? '');
         sleep(1); // on attend 1 seconde pour laisser le temps au serveur de traiter la commande
         $cmd = $eqlogic->getCmd(null, 'refresh_chat');
         if (is_object($cmd)) {
-          $cmd->execCmd(['MCMASESSIONID'=>$MCMASESSIONID]);
+          $cmd->execCmd(['MCMASESSIONID' => $MCMASESSIONID]);
         }
-      break;
+        break;
     }
   }
-
-  /*     * **********************Getteur Setteur*************************** */
 }

@@ -25,10 +25,10 @@ $eqLogics = eqLogic::byType($plugin->getId());
 				<span>{{Configuration}}</span>
 			</div>
 		</div>
-		<legend><i class="fas fa-table"></i> {{Mes équipements}}</legend>
+		<legend><i class="fas fa-table"></i> {{Mes serveurs}}</legend>
 		<?php
 		if (count($eqLogics) == 0) {
-			echo '<br><div class="text-center" style="font-size:1.2em;font-weight:bold;">{{Aucun équipement Template trouvé, cliquer sur "Ajouter" pour commencer}}</div>';
+			echo '<br><div class="text-center" style="font-size:1.2em;font-weight:bold;">{{Aucun serveur trouvé, cliquez sur "Ajouter" pour commencer}}</div>';
 		} else {
 			// Champ de recherche
 			echo '<div class="input-group" style="margin:5px;">';
@@ -128,24 +128,24 @@ $eqLogics = eqLogic::byType($plugin->getId());
 
 							<legend><i class="fas fa-cogs"></i> {{Paramètres spécifiques}}</legend>
 							<div class="form-group">
-								<label class="col-sm-4 control-label">{{ip du serveur}}
-									<sup><i class="fas fa-question-circle tooltips" title="{{Renseignez l'ip ou le nom de domaine du serveur mcmyadmin}}"></i></sup>
+								<label class="col-sm-4 control-label">{{Adresse du serveur}}
+									<sup><i class="fas fa-question-circle tooltips" title="{{Adresse IP ou nom de domaine du serveur McMyAdmin}}"></i></sup>
 								</label>
 								<div class="col-sm-6">
 									<input type="text" class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="adresse">
 								</div>
 							</div>
 							<div class="form-group">
-								<label class="col-sm-4 control-label">{{port du serveur}}
-									<sup><i class="fas fa-question-circle tooltips" title="{{Renseignez le port du serveur mcmyadmin}}"></i></sup>
+								<label class="col-sm-4 control-label">{{Port du serveur}}
+									<sup><i class="fas fa-question-circle tooltips" title="{{Port de l'interface web de McMyAdmin}}"></i></sup>
 								</label>
 								<div class="col-sm-6">
 									<input type="text" class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="port">
 								</div>
 							</div>
 							<div class="form-group">
-								<label class="col-sm-4 control-label">{{nom d'utilisateur}}
-									<sup><i class="fas fa-question-circle tooltips" title="{{Renseignez le pseudo d'un compte administrateur sur le seveur mcmyadmin}}"></i></sup>
+								<label class="col-sm-4 control-label">{{Nom d'utilisateur}}
+									<sup><i class="fas fa-question-circle tooltips" title="{{Compte McMyAdmin dédié à Jeedom (voir la documentation pour les droits nécessaires)}}"></i></sup>
 								</label>
 								<div class="col-sm-6">
 									<input type="text" class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="utilisateur">
@@ -153,15 +153,15 @@ $eqLogics = eqLogic::byType($plugin->getId());
 							</div>
 							<div class="form-group">
 								<label class="col-sm-4 control-label"> {{Mot de passe}}
-									<sup><i class="fas fa-question-circle tooltips" title="{{Renseignez le mot de passe du compte administrateur}}"></i></sup>
+									<sup><i class="fas fa-question-circle tooltips" title="{{Mot de passe de ce compte}}"></i></sup>
 								</label>
 								<div class="col-sm-6">
 									<input type="text" class="eqLogicAttr form-control inputPassword" data-l1key="configuration" data-l2key="password">
 								</div>
 							</div>
 							<div class="form-group">
-								<label class="col-sm-4 control-label"> {{protocole}}
-									<sup><i class="fas fa-question-circle tooltips" title="{{ entrer le protocole utiliser : http ou https}}"></i></sup>
+								<label class="col-sm-4 control-label"> {{Protocole}}
+									<sup><i class="fas fa-question-circle tooltips" title="{{Protocole de l'interface web : http ou https}}"></i></sup>
 								</label>
 								<div class="col-sm-6">
 									<select id="protocol" class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="protocol">

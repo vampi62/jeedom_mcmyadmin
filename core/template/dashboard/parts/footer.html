@@ -1,0 +1,18 @@
+<!-- Barre de navigation entre panneaux, puis démarrage du widget.
+     Doit être le dernier élément du template (start() lie tous les éléments). -->
+<div class="mc-footer">
+	<i class="fas fa-bars" data-mc-show-panel="menu" title="{{Menu}}"></i>
+	<i class="fas fa-child" data-mc-show-panel="players" title="{{Joueurs}}"></i>
+	<i class="fas fa-comment" data-mc-show-panel="chat" title="{{Tchat}}"></i>
+	<i class="fas fa-save" data-mc-show-panel="backups" title="{{Sauvegardes}}"></i>
+	<i class="fas fa-database" data-mc-show-panel="config" title="{{Configuration}}"></i>
+</div>
+<script>
+	(function () {
+		'use strict';
+		var mc = window.mcmyadminWidgets && window.mcmyadminWidgets['#uid#'];
+		if (mc) {
+			mc.start();
+		}
+	})();
+</script>

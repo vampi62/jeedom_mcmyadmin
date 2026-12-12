@@ -1,0 +1,295 @@
+<!-- Socle du widget mcmyadmin : styles, textes traduits et contrôleur JS.
+     Inclus en premier par le template (fragment "core"). -->
+<style>
+	.mcmyadmin-widget .mc-body { position: absolute; top: 28px; bottom: 24px; left: 0; right: 0; overflow: auto; padding: 0 6px; text-align: center; }
+	.mcmyadmin-widget .mc-footer { position: absolute; bottom: 0; left: 0; right: 0; height: 22px; text-align: right; padding-right: 6px; }
+	.mcmyadmin-widget .mc-footer i { margin-left: 8px; cursor: pointer; }
+	.mcmyadmin-widget .mc-panel { display: none; }
+	.mcmyadmin-widget[data-mc-panel="menu"] .mc-panel-menu,
+	.mcmyadmin-widget[data-mc-panel="players"] .mc-panel-players,
+	.mcmyadmin-widget[data-mc-panel="chat"] .mc-panel-chat,
+	.mcmyadmin-widget[data-mc-panel="backups"] .mc-panel-backups,
+	.mcmyadmin-widget[data-mc-panel="config"] .mc-panel-config { display: block; }
+	.mcmyadmin-widget .mc-panel-title { margin: 4px 0; font-weight: bold; }
+	.mcmyadmin-widget .mc-section { margin: 6px 0; }
+	.mcmyadmin-widget .mc-section-title { cursor: pointer; font-weight: bold; }
+	.mcmyadmin-widget .mc-section-title:after { content: ' \25BE'; font-size: 0.8em; }
+	.mcmyadmin-widget .mc-section.mc-collapsed .mc-section-title:after { content: ' \25B8'; }
+	.mcmyadmin-widget .mc-section.mc-collapsed > .mc-section-body { display: none; }
+	.mcmyadmin-widget .mc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0 8px; }
+	.mcmyadmin-widget .mc-row { margin: 3px 0; }
+	.mcmyadmin-widget .mc-label { opacity: 0.8; }
+	.mcmyadmin-widget .mc-value { font-weight: bold; }
+	.mcmyadmin-widget .mc-actions .btn { margin: 1px; }
+	.mcmyadmin-widget table.mc-table { margin: 0; }
+	.mcmyadmin-widget table.mc-table th,
+	.mcmyadmin-widget table.mc-table td { padding: 3px 5px; text-align: left; vertical-align: middle; }
+	.mcmyadmin-widget table.mc-table thead th { position: sticky; top: 0; z-index: 1; white-space: nowrap; }
+	.mcmyadmin-widget table.mc-table td.mc-empty { text-align: center; opacity: 0.7; }
+	/* Visibilité selon l'état du serveur (attributs data-mc-* posés sur la racine du widget) */
+	.mcmyadmin-widget:not([data-mc-failed="1"]) .mc-if-failed,
+	.mcmyadmin-widget:not([data-mc-tries-warning="1"]) .mc-if-tries-warning { display: none !important; }
+</style>
+<div class="mc-data" hidden data-json="#mc_data#"></div>
+<div class="mc-i18n" hidden>
+	<span data-mc-text="valueOf">{{Valeur du :}}</span>
+	<span data-mc-text="yes">{{oui}}</span>
+	<span data-mc-text="no">{{non}}</span>
+	<span data-mc-text="empty">{{Aucune donnée}}</span>
+	<span data-mc-text="confirmStop">{{Arrêter le serveur ?}}</span>
+	<span data-mc-text="confirmKill">{{Forcer l'arrêt du serveur ?}}</span>
+</div>
+<script>
+	(function () {
+		'use strict';
+		var UID = '#uid#';
+		var registry = window.mcmyadminWidgets = window.mcmyadminWidgets || {};
+		// Nettoyage des widgets qui ne sont plus affichés
+		Object.keys(registry).forEach(function (uid) {
+			if (!document.querySelector('.mcmyadmin-widget[data-eqLogic_uid="' + uid + '"]')) {
+				delete registry[uid];
+			}
+		});
+		// La racine est recherchée à chaque fois : le core peut la remplacer lors d'un rafraîchissement.
+		function root() {
+			return document.querySelector('.mcmyadmin-widget[data-eqLogic_uid="' + UID + '"]');
+		}
+		var first = root();
+		if (!first) {
+			return;
+		}
+		var data = {};
+		try {
+			data = JSON.parse(first.querySelector('.mc-data').getAttribute('data-json'));
+		} catch (error) {
+			console.error('mcmyadmin : données du widget invalides', error);
+		}
+		data.cmds = data.cmds || {};
+		var handlers = {};
+		var readyCallbacks = [];
+		var TRUE_VALUES = ['1', 'true', 'on', 'yes'];
+
+		var mc = {
+			uid: UID,
+			data: data,
+			state: {},
+			root: root,
+			/* Rendu de cellule personnalisé : mc.cells['<logicalId du tableau>.<colonne>'] = function (ligne) { return Element } */
+			cells: {},
+			q: function (selector) {
+				var element = root();
+				return element ? element.querySelector(selector) : null;
+			},
+			qa: function (selector) {
+				var element = root();
+				return element ? Array.prototype.slice.call(element.querySelectorAll(selector)) : [];
+			},
+			text: function (key) {
+				var element = mc.q('.mc-i18n [data-mc-text="' + key + '"]');
+				return element ? element.textContent.trim() : key;
+			},
+			cmdId: function (logicalId) {
+				return data.cmds[logicalId] ? data.cmds[logicalId].id : null;
+			},
+			has: function (logicalId) {
+				return !!data.cmds[logicalId];
+			},
+			/* Exécute une commande action de l'équipement (message optionnel) */
+			exec: function (logicalId, message) {
+				var id = mc.cmdId(logicalId);
+				if (!id) {
+					console.warn('mcmyadmin : commande inconnue ' + logicalId);
+					return false;
+				}
+				var options = {id: id};
+				if (message !== undefined && message !== null) {
+					options.value = {message: String(message)};
+				}
+				jeedom.cmd.execute(options);
+				return true;
+			},
+			/* Abonnement à la valeur d'une commande info ('*' : toute modification) */
+			on: function (logicalId, callback) {
+				(handlers[logicalId] = handlers[logicalId] || []).push(callback);
+			},
+			set: function (logicalId, value, options) {
+				options = options || {};
+				mc.state[logicalId] = value;
+				mc.qa('[data-mc-value="' + logicalId + '"]').forEach(function (element) {
+					element.textContent = mc.format(value, element.getAttribute('data-mc-format'));
+					if (options.collectDate) {
+						element.setAttribute('title', mc.text('valueOf') + ' ' + options.collectDate);
+					}
+				});
+				mc.qa('[data-mc-table="' + logicalId + '"]').forEach(function (table) {
+					renderTable(table, value);
+				});
+				(handlers[logicalId] || []).concat(handlers['*'] || []).forEach(function (callback) {
+					try {
+						callback(value, options, logicalId);
+					} catch (error) {
+						console.error('mcmyadmin : ' + logicalId, error);
+					}
+				});
+			},
+			/* Attribut d'état posé sur la racine (data-mc-<nom>), utilisé par le CSS */
+			flag: function (name, value) {
+				var element = root();
+				if (element) {
+					element.setAttribute('data-mc-' + name, value === undefined || value === null ? '' : String(value));
+				}
+			},
+			truthy: function (value) {
+				if (value === true) {
+					return true;
+				}
+				var text = String(value === undefined || value === null ? '' : value).trim().toLowerCase();
+				if (TRUE_VALUES.indexOf(text) !== -1) {
+					return true;
+				}
+				var number = parseFloat(text);
+				return !isNaN(number) && number > 0;
+			},
+			format: function (value, format) {
+				var number = parseFloat(value);
+				switch (format) {
+					case 'int': return isNaN(number) ? '-' : String(Math.round(number));
+					case 'bool': return mc.truthy(value) ? mc.text('yes') : mc.text('no');
+					default: return (value === undefined || value === null || value === '') ? '-' : String(value);
+				}
+			},
+			notify: function (message, level) {
+				jeedomUtils.showAlert({message: message, level: level || 'info'});
+			},
+			confirm: function (message, callback) {
+				if (typeof jeeDialog !== 'undefined' && typeof jeeDialog.confirm === 'function') {
+					jeeDialog.confirm(message, function (result) {
+						if (result) {
+							callback();
+						}
+					});
+				} else if (window.confirm(message)) {
+					callback();
+				}
+			},
+			/* Relie une commande info Jeedom (id) à une clé du widget */
+			bindCmd: function (cmdId, logicalId) {
+				if (!cmdId) {
+					return;
+				}
+				jeedom.cmd.addUpdateFunction(cmdId, function (_options) {
+					// '#uid#' rend cette fonction unique par affichage du widget (dédoublonnage du core)
+					var widget = window.mcmyadminWidgets && window.mcmyadminWidgets['#uid#'];
+					if (widget) {
+						widget.set(logicalId, _options.display_value, _options);
+					}
+				});
+			},
+			/* Fonction exécutée par start(), une fois tout le widget présent dans la page */
+			ready: function (callback) {
+				readyCallbacks.push(callback);
+			},
+			/* Dernière étape (part footer) : liaisons, abonnements et valeurs initiales */
+			start: function () {
+				bindDom();
+				readyCallbacks.forEach(function (callback) {
+					try {
+						callback();
+					} catch (error) {
+						console.error('mcmyadmin', error);
+					}
+				});
+				var infos = Object.keys(data.cmds).filter(function (logicalId) {
+					return data.cmds[logicalId].type === 'info';
+				});
+				infos.forEach(function (logicalId) {
+					mc.bindCmd(data.cmds[logicalId].id, logicalId);
+				});
+				infos.forEach(function (logicalId) {
+					mc.set(logicalId, data.cmds[logicalId].value, {collectDate: data.cmds[logicalId].collectDate, initial: true});
+				});
+				mc.flag('panel', 'menu');
+			}
+		};
+		registry[UID] = mc;
+
+		/* ---- Tableaux : data-mc-table="<logicalId d'une commande JSON>", colonnes data-mc-col ---- */
+		function parseRows(value) {
+			if (value === undefined || value === null || String(value).trim() === '') {
+				return [];
+			}
+			try {
+				var rows = JSON.parse(String(value));
+				return Array.isArray(rows) ? rows : [];
+			} catch (error) {
+				return [];
+			}
+		}
+		function renderTable(table, value) {
+			var name = table.getAttribute('data-mc-table');
+			var columns = Array.prototype.map.call(table.querySelectorAll('thead [data-mc-col]'), function (th) {
+				return th.getAttribute('data-mc-col');
+			});
+			var tbody = table.querySelector('tbody');
+			var rows = parseRows(value);
+			tbody.innerHTML = '';
+			if (rows.length === 0) {
+				var emptyRow = document.createElement('tr');
+				var emptyCell = document.createElement('td');
+				emptyCell.colSpan = columns.length;
+				emptyCell.className = 'mc-empty';
+				emptyCell.textContent = mc.text('empty');
+				emptyRow.appendChild(emptyCell);
+				tbody.appendChild(emptyRow);
+				return;
+			}
+			rows.forEach(function (row) {
+				var tr = document.createElement('tr');
+				columns.forEach(function (column) {
+					var td = document.createElement('td');
+					var renderer = mc.cells[name + '.' + column];
+					if (typeof renderer === 'function') {
+						var element = renderer(row || {});
+						if (element) {
+							td.appendChild(element);
+						}
+					} else {
+						var cell = row ? row[column] : undefined;
+						td.textContent = (cell === undefined || cell === null) ? '' : String(cell);
+					}
+					tr.appendChild(td);
+				});
+				tbody.appendChild(tr);
+			});
+		}
+
+		/* Liaisons des éléments du widget (appelée par start) */
+		function bindDom() {
+			/* ---- Boutons d'action : data-mc-exec (logicalId), data-mc-confirm (clé du texte de confirmation) ---- */
+			mc.qa('[data-mc-exec]').forEach(function (element) {
+				element.addEventListener('click', function () {
+					var logicalId = element.getAttribute('data-mc-exec');
+					var message = element.getAttribute('data-mc-message');
+					var run = function () { mc.exec(logicalId, message === null ? undefined : message); };
+					if (element.getAttribute('data-mc-confirm')) {
+						mc.confirm(mc.text(element.getAttribute('data-mc-confirm')), run);
+					} else {
+						run();
+					}
+				});
+			});
+
+			/* ---- Sections repliables et changement de panneau ---- */
+			mc.qa('.mc-section-title').forEach(function (title) {
+				title.addEventListener('click', function () {
+					title.closest('.mc-section').classList.toggle('mc-collapsed');
+				});
+			});
+			mc.qa('[data-mc-show-panel]').forEach(function (element) {
+				element.addEventListener('click', function () {
+					mc.flag('panel', element.getAttribute('data-mc-show-panel'));
+				});
+			});
+		}
+	})();
+</script>

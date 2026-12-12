@@ -1,0 +1,61 @@
+<!-- Panneau du tchat : commande info chat (JSON [{time, user, message}]) et envoi de messages.
+     Un message commençant par "/" est exécuté comme une commande dans la console du serveur. -->
+<style>
+	.mcmyadmin-widget[data-mc-panel="chat"] .mc-panel-chat { display: flex; flex-direction: column; height: 100%; }
+	.mcmyadmin-widget .mc-chat-messages { flex: 1 1 auto; min-height: 60px; overflow: auto; }
+	.mcmyadmin-widget .mc-chat-send { display: flex; gap: 4px; margin: 4px 0; }
+	.mcmyadmin-widget .mc-chat-send textarea { flex: 1 1 auto; resize: vertical; }
+</style>
+<div class="mc-panel mc-panel-chat">
+	<div class="mc-panel-title">{{TCHAT}}</div>
+	<div class="mc-chat-messages">
+		<table class="table table-condensed table-bordered table-striped mc-table" data-mc-table="chat">
+			<thead>
+				<tr><th data-mc-col="time">{{Date}}</th><th data-mc-col="user">{{Joueur}}</th><th data-mc-col="message">{{Message}}</th></tr>
+			</thead>
+			<tbody></tbody>
+		</table>
+	</div>
+	<div class="mc-chat-send">
+		<textarea class="form-control input-sm mc-chat-input" rows="1" placeholder="{{Message, ou /commande pour la console}}"></textarea>
+		<a class="btn btn-sm btn-default mc-chat-button" title="{{Envoyer}}"><i class="fas fa-paper-plane"></i></a>
+	</div>
+</div>
+<script>
+	(function () {
+		'use strict';
+		var mc = window.mcmyadminWidgets && window.mcmyadminWidgets['#uid#'];
+		if (!mc) {
+			return;
+		}
+		/* Les derniers messages sont en bas : défilement à chaque mise à jour et à l'ouverture du panneau */
+		function scrollToEnd() {
+			var container = mc.q('.mc-chat-messages');
+			if (container) {
+				container.scrollTop = container.scrollHeight;
+			}
+		}
+		mc.on('chat', scrollToEnd);
+		mc.ready(function () {
+			mc.qa('[data-mc-show-panel="chat"]').forEach(function (element) {
+				element.addEventListener('click', scrollToEnd);
+			});
+			var input = mc.q('.mc-chat-input');
+			function send() {
+				var message = input.value.trim();
+				if (message === '') {
+					return;
+				}
+				mc.exec('sendchat', message);
+				input.value = '';
+			}
+			mc.q('.mc-chat-button').addEventListener('click', send);
+			input.addEventListener('keydown', function (event) {
+				if (event.key === 'Enter' && !event.shiftKey) {
+					event.preventDefault();
+					send();
+				}
+			});
+		});
+	})();
+</script>
