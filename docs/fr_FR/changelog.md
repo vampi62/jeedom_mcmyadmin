@@ -4,7 +4,7 @@
 >
 >S'il n'y a pas d'information sur la mise à jour, c'est que celle-ci concerne uniquement de la mise à jour de documentation, de traduction ou de texte.
 
-# 08/12/2026 (beta)
+# 08/12/2026
 - widget reconstruit sur le modèle du plugin snapmaker : template `mcmyadmin.html` et fragments (socle, joueurs, tchat, sauvegardes, configuration, barre de navigation) ; toutes les valeurs se mettent à jour en direct
 - traductions : tous les textes passent par le mécanisme de Jeedom ; le statut du serveur était enregistré avec ses accolades `{{ }}` et n'était jamais traduit
 - commandes décrites dans `core/config/commands.json` ; les nouveaux équipements ont des noms de commandes en français, traduits (les noms des commandes existantes ne changent pas)
