@@ -4,7 +4,7 @@
 >
 >If there is no information about the update, it means that the update only involves documentation, translations, or text.
 
-# 12/08/2026 (beta)
+# 08/12/2026
 - widget rebuilt based on the Snapmaker plugin model: template `mcmyadmin.html` and components (home screen, players, chat, saves, settings, navigation bar); all values update in real time
 - translations: all text goes through the Jeedom mechanism; the server status was recorded with its curly braces `{{ }}` and was never translated
 - commands described in `core/config/commands.json` ; new devices have command names in French, which have been translated (the names of existing commands remain unchanged)

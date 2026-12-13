@@ -4,7 +4,7 @@
 >
 >Wenn keine Informationen zum Update vorhanden sind, bedeutet dies, dass es sich ausschließlich um eine Aktualisierung der Dokumentation, der Übersetzung oder des Textes handelt.
 
-# 08.12.2026 (Beta)
+# 08/12/2026
 - Widget, das nach dem Vorbild des Snapmaker-Plugins neu erstellt wurde: Vorlage `mcmyadmin.html` und Komponenten (Basis, Spieler, Chat, Speicherstände, Einstellungen, Navigationsleiste); alle Werte werden in Echtzeit aktualisiert
 - Übersetzungen: Alle Texte durchlaufen den Jeedom-Mechanismus; der Serverstatus wurde mit den geschweiften Klammern gespeichert `{{ }}` und wurde nie übersetzt
 - Befehle, die in `core/config/commands.json` ; die neuen Geräte haben Befehlsnamen auf Französisch, die übersetzt wurden (die Namen der bestehenden Befehle bleiben unverändert)
