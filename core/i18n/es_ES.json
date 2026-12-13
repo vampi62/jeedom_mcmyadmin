@@ -1,11 +1,11 @@
 {
     "plugins\/mcmyadmin\/core\/ajax\/mcmyadmin.ajax.php": {
         "401 - Accès non autorisé": "401 - Acceso no autorizado",
-        "Aucune méthode correspondante à": "Ningún método correspondiente a",
-        "{{401 - Accès non autorisé}}": "{{401 - Acceso no autorizado}}",
-        "{{Aucune méthode correspondante à}}": "{{No hay método correspondiente a}}"
+        "Aucune méthode correspondante à": "Ningún método correspondiente a"
     },
     "plugins\/mcmyadmin\/core\/class\/mcmyadmin.class.php": {
+        "Définition des commandes invalide :": "Definición de comandos no válida:",
+        "ainsi": "así",
         "arrêt": "detener",
         "arrêté": "decreto",
         "démarrage": "iniciar",
@@ -16,6 +16,38 @@
         "inconnu": "desconocido",
         "mise à jour": "actualizar",
         "redémarrage": "reiniciar"
+    },
+    "plugins\/mcmyadmin\/core\/config\/commands.json": {
+        "Arrêter": "Parado",
+        "Charge CPU": "Carga de la CPU",
+        "Configuration du serveur": "Configuración del servidor",
+        "Démarrer": "Iniciar",
+        "Démarré depuis": "En marcha desde",
+        "Envoyer un message": "Enviar un mensaje",
+        "Heure du serveur": "Hora del servidor",
+        "Joueurs connectés": "Jugadores conectados",
+        "Joueurs maximum": "Número máximo de jugadores",
+        "Liste des joueurs": "Lista de jugadores",
+        "Liste des sauvegardes": "Lista de copias de seguridad",
+        "Message d'échec": "Mensaje de error",
+        "Messages du tchat": "Mensajes del chat",
+        "Mettre en veille": "Poner en modo de espera",
+        "Position du tchat": "Ubicación del chat",
+        "RAM maximum": "Memoria RAM máxima",
+        "RAM utilisée": "RAM utilizada",
+        "Rafraîchir": "Refrescar",
+        "Rafraîchir la configuration": "Actualizar la configuración",
+        "Rafraîchir le tchat": "Actualizar el chat",
+        "Rafraîchir les sauvegardes": "Actualizar las copias de seguridad",
+        "Rafraîchir les versions": "Actualizar las versiones",
+        "Recharger": "Recargar",
+        "Redémarrer": "Reiniciar",
+        "Statut": "Estado",
+        "Statut (texte)": "Estatuto (texto)",
+        "Tuer": "Eliminar",
+        "Version McMyAdmin": "Versión McMyAdmin",
+        "Version Minecraft": "Versión Minecraft",
+        "Échec": "Error"
     },
     "plugins\/mcmyadmin\/core\/template\/dashboard\/box.html": {
         "CONFIGURATION": "CONFIGURACIÓN",
@@ -48,6 +80,75 @@
         "version mcmyadmin:": "versión de mcmyadmin:",
         "version minecraft:": "versión minecraft:"
     },
+    "plugins\/mcmyadmin\/core\/template\/dashboard\/mcmyadmin.html": {
+        "Arrêter": "Parado",
+        "COMMUNICATION": "COMUNICACIÓN",
+        "CPU :": "CPU:",
+        "Dernière communication :": "Última comunicación:",
+        "Démarrer": "Iniciar",
+        "Démarré depuis :": "En marcha desde:",
+        "FONCTIONNEMENT": "FUNCIONAMIENTO",
+        "Heure du serveur :": "Hora del servidor:",
+        "Joueurs :": "Participantes:",
+        "McMyAdmin :": "McMyAdmin:",
+        "Message :": "Mensaje:",
+        "Minecraft :": "Minecraft:",
+        "Mo": "Mo",
+        "RAM :": "RAM:",
+        "RESSOURCES": "RECURSOS",
+        "Rafraîchir": "Refrescar",
+        "Recharger": "Recargar",
+        "Redémarrer": "Reiniciar",
+        "SERVEUR": "SERVIDOR",
+        "Statut :": "Estado:",
+        "Tentatives de reconnexion :": "Intentos de reconexión:",
+        "Tuer": "Eliminar",
+        "Veille": "Novedades",
+        "ÉCHEC": "FALLO",
+        "Échec :": "Error:"
+    },
+    "plugins\/mcmyadmin\/core\/template\/dashboard\/parts\/backups.html": {
+        "Date": "Fecha",
+        "Nom": "Nombre",
+        "SAUVEGARDES": "COPIAS DE SEGURIDAD",
+        "Taille": "Tamaño"
+    },
+    "plugins\/mcmyadmin\/core\/template\/dashboard\/parts\/chat.html": {
+        "Date": "Fecha",
+        "Envoyer": "Enviar",
+        "Joueur": "Reproductor",
+        "Message": "Mensaje",
+        "Message, ou \/commande pour la console": "Mensaje o \/comando para la consola",
+        "TCHAT": "CHAT"
+    },
+    "plugins\/mcmyadmin\/core\/template\/dashboard\/parts\/config.html": {
+        "CONFIGURATION": "CONFIGURACIÓN",
+        "Paramètre": "Parámetro",
+        "Valeur": "Valor"
+    },
+    "plugins\/mcmyadmin\/core\/template\/dashboard\/parts\/core.html": {
+        "Arrêter le serveur ?": "¿Apagar el servidor?",
+        "Aucune donnée": "No hay datos",
+        "Forcer l'arrêt du serveur ?": "¿Forzar el apagado del servidor?",
+        "Valeur du :": "Valor de :",
+        "non": "No",
+        "oui": "Si"
+    },
+    "plugins\/mcmyadmin\/core\/template\/dashboard\/parts\/footer.html": {
+        "Configuration": "Configuración ",
+        "Joueurs": "Participantes",
+        "Menu": "Menú",
+        "Sauvegardes": "Copias de seguridad",
+        "Tchat": "Chat"
+    },
+    "plugins\/mcmyadmin\/core\/template\/dashboard\/parts\/players.html": {
+        "Connecté depuis": "Conectado desde",
+        "Expulser": "Expulsar",
+        "Expulser ce joueur ?": "¿Expulsar a este jugador?",
+        "IP": "IP",
+        "JOUEURS CONNECTÉS": "DISPOSITIVOS CONECTADOS",
+        "Joueur": "Reproductor"
+    },
     "plugins\/mcmyadmin\/desktop\/js\/mcmyadmin.js": {
         "Afficher": "Mostrar",
         "Aucune": "Alguna",
@@ -59,19 +160,22 @@
         "Min": "Mínimo",
         "Nom de la commande": "Nombre del comando",
         "Supprimer la commande": "Eliminar comando",
+        "Tester": "Probar",
         "Unité": "Unidad"
     },
     "plugins\/mcmyadmin\/desktop\/php\/mcmyadmin.php": {
-        " entrer le protocole utiliser : http ou https": " introduzca el protocolo a utilizar: http o https",
         "401 - Accès non autorisé": "401 - Acceso no autorizado",
         "Actions": "Acciones",
         "Activer": "Activar",
+        "Adresse IP ou nom de domaine du serveur McMyAdmin": "Dirección IP o nombre de dominio del servidor McMyAdmin",
+        "Adresse du serveur": "Dirección del servidor",
         "Ajouter": "Agregar",
         "Ajouter une commande": "Añadir una orden",
         "Aucun": "Ninguno",
-        "Aucun équipement Template trouvé, cliquer sur \"Ajouter\" pour commencer": "No se han encontrado equipos Plantilla, haga clic en \"Añadir\" para empezar",
+        "Aucun serveur trouvé, cliquez sur \"Ajouter\" pour commencer": "No se ha encontrado ningún servidor; haz clic en «Añadir» para empezar",
         "Catégorie": "Categoría",
         "Commandes": "Comandos",
+        "Compte McMyAdmin dédié à Jeedom (voir la documentation pour les droits nécessaires)": "Cuenta de McMyAdmin dedicada a Jeedom (consulta la documentación para conocer los permisos necesarios)",
         "Configuration": "Configuración ",
         "Configuration avancée": "Configuración avanzada",
         "Description": "Descripción",
@@ -82,29 +186,27 @@
         "Etat": "Estado",
         "Gestion": "Administración",
         "Informations": "Información",
-        "Mes équipements": "Mi equipo",
+        "Mes serveurs": "Mis servidores",
         "Mot de passe": "Contraseña",
+        "Mot de passe de ce compte": "Contraseña de esta cuenta",
         "Nom": "Nombre",
+        "Nom d'utilisateur": "Nombre de usuario",
         "Nom de l'équipement": "Nombre del equipo",
         "Objet parent": "Objeto padre",
         "Options": "Opciones",
         "Paramètres généraux": "Parámetros generales",
         "Paramètres spécifiques": "Parámetros específicos",
+        "Port de l'interface web de McMyAdmin": "Puerto de la interfaz web de McMyAdmin",
+        "Port du serveur": "Puerto del servidor",
+        "Protocole": "Protocolo",
+        "Protocole de l'interface web : http ou https": "Protocolo de la interfaz web: http o https",
         "Rechercher": "Buscar",
-        "Renseignez l'ip ou le nom de domaine du serveur mcmyadmin": "Introduzca la ip o el nombre de dominio del servidor mcmyadmin",
-        "Renseignez le mot de passe du compte administrateur": "Introduzca la contraseña de la cuenta de administrador",
-        "Renseignez le port du serveur mcmyadmin": "Introduzca el puerto del servidor mcmyadmin",
-        "Renseignez le pseudo d'un compte administrateur sur le seveur mcmyadmin": "Introduzca el nombre de usuario de una cuenta de administrador en el servidor mcmyadmin",
         "Sauvegarder": "Para salvaguardar",
         "Supprimer": "Eliminar",
         "Type": "Tipo",
-        "Visible": "Visible",
-        "ip du serveur": "servidor ip",
-        "nom d'utilisateur": "nombre de usuario",
-        "port du serveur": "puerto de servidor",
-        "protocole": "protocolo"
+        "Visible": "Visible"
     },
     "plugins\/mcmyadmin\/plugin_info\/configuration.php": {
-        "nombre de ligne du tchat à afficher": "número de líneas de chat a mostrar"
+        "Nombre de lignes du tchat à afficher": "Número de líneas del chat que se van a mostrar"
     }
 }
