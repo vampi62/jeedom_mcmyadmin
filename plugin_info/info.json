@@ -9,7 +9,7 @@
 		"it_IT": "collegare un server mcmyadmin a jeedom",
 		"pt_PT": "ligar um servidor mcmyadmin ao jeedom"
 	},
-	"licence": "AGPL",
+	"licence": "GPL-2.0-or-later",
 	"author": "vampi62",
 	"require": "4.2.0",
 	"category": "monitoring",
