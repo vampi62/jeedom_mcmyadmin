@@ -4,7 +4,6 @@
     " et fragments (socle, joueurs, tchat, sauvegardes, configuration, barre de navigation) ; toutes les valeurs se mettent à jour en direct": " and components (home screen, players, chat, saves, settings, navigation bar); all values update in real time",
     " et n'était jamais traduit": " and was never translated",
     ", qui n'était chargé nulle part": ", which wasn't loaded anywhere",
-    "08/12/2026 (beta)": "12/08/2026 (beta)",
     "1. Configuration": "1. Setup",
     "2. Configuration du compte sur mcmyadmin": "2. Setting up your account on mcmyadmin",
     "3. Configuration du serveur sur Jeedom": "3. Server Configuration on Jeedom",
