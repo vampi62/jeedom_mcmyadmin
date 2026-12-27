@@ -6,7 +6,7 @@
 	<span class="statusCmd"></span>
 	<div class="widget-name">
 		<a href="#eqLink#">#name_display# <span class="object_name">#object_name#</span></a>
-		<span class="pull-right cursor" data-mc-exec="refresh" title="{{Rafraîchir}}"><i class="fas fa-sync"></i></span>
+		<span class="pull-right cursor" data-mc-exec="refresh" data-mc-spin title="{{Rafraîchir}}"><i class="fas fa-sync"></i></span>
 	</div>
 	#part:core#
 	<div class="mc-body">
@@ -121,9 +121,9 @@
 			mc.on('failed', updateFailed);
 			mc.on('failmsg', updateFailed);
 
-			/* État de la communication de l'équipement (valeurs au moment de l'affichage) */
-			mc.ready(function () {
-				var communication = mc.data.communication || {};
+			/* État de la communication de l'équipement : valeurs à l'affichage, puis relues à chaque mise à jour d'une commande */
+			function showCommunication(communication) {
+				communication = communication || {};
 				var tries = parseInt(communication.tries, 10) || 0;
 				mc.qa('[data-mc-communication="last"]').forEach(function (element) {
 					element.textContent = communication.last || '-';
@@ -132,6 +132,33 @@
 					element.textContent = String(tries);
 				});
 				mc.flag('tries-warning', tries >= 3 ? '1' : '0');
+			}
+			var communicationTimer = null;
+			function refreshCommunication() {
+				clearTimeout(communicationTimer);
+				// Regroupe les mises à jour qui arrivent en rafale (une requête par série)
+				communicationTimer = setTimeout(function () {
+					var element = mc.root();
+					if (!element || mc !== window.mcmyadminWidgets['#uid#']) {
+						return;
+					}
+					jeedom.eqLogic.byId({
+						id: element.getAttribute('data-eqLogic_id'),
+						noError: true,
+						success: function (eqLogic) {
+							var status = (eqLogic && eqLogic.status) || {};
+							showCommunication({last: status.lastCommunication, tries: status.numberTryWithoutSuccess});
+						}
+					});
+				}, 500);
+			}
+			mc.ready(function () {
+				showCommunication(mc.data.communication);
+			});
+			mc.on('*', function (value, options) {
+				if (!options.initial) {
+					refreshCommunication();
+				}
 			});
 		})();
 	</script>
