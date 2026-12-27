@@ -3,7 +3,7 @@
 *
 * Jeedom is free software: you can redistribute it and/or modify
 * it under the terms of the GNU General Public License as published by
-* the Free Software Foundation, either version 3 of the License, or
+* the Free Software Foundation, either version 2 of the License, or
 * (at your option) any later version.
 *
 * Jeedom is distributed in the hope that it will be useful,
@@ -25,7 +25,7 @@ if (!isConnect()) {
 <form class="form-horizontal">
   <fieldset>
     <div class="form-group">
-      <label class="col-md-2 control-label">{{nombre de ligne du tchat à afficher}}</label>
+      <label class="col-md-2 control-label">{{Nombre de lignes du tchat à afficher}}</label>
       <div class="col-sm-3">
         <select id="nbrchatlineshow" class="configKey form-control" data-l1key="nbrchatlineshow">
           <option value=5>5</option>

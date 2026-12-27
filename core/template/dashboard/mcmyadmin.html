@@ -1,0 +1,139 @@
+<div class="eqLogic eqLogic-widget allowResize mcmyadmin-widget #custom_layout# #eqLogic_class# #class# #category#"
+	style="width:#width#; height:#height#; min-height:150px; min-width:140px; position:relative; #style#"
+	data-eqType="#eqType#" data-eqLogic_id="#id#" data-eqLogic_uid="#uid#" data-version="#version#"
+	data-translate-category="#translate_category#" data-category="#category#" data-tags="#tags#" data-mc-panel="menu">
+	<!-- Widget McMyAdmin : serveur Minecraft (statut et commandes, joueurs, tchat, sauvegardes, configuration) -->
+	<span class="statusCmd"></span>
+	<div class="widget-name">
+		<a href="#eqLink#">#name_display# <span class="object_name">#object_name#</span></a>
+		<span class="pull-right cursor" data-mc-exec="refresh" title="{{Rafraîchir}}"><i class="fas fa-sync"></i></span>
+	</div>
+	#part:core#
+	<div class="mc-body">
+		<div class="mc-panel mc-panel-menu">
+			<div class="mc-section">
+				<div class="mc-section-title">{{SERVEUR}}</div>
+				<div class="mc-section-body">
+					<div class="mc-row">
+						<span class="mc-label">{{Statut :}}</span>
+						<span class="mc-value" data-mc-value="state_text"></span>
+					</div>
+					<div class="mc-row mc-actions">
+						<a class="btn btn-xs btn-success" data-mc-exec="startserver"><i class="fas fa-play"></i> {{Démarrer}}</a>
+						<a class="btn btn-xs btn-default" data-mc-exec="restartserver"><i class="fas fa-redo"></i> {{Redémarrer}}</a>
+						<a class="btn btn-xs btn-default" data-mc-exec="reload"><i class="fas fa-sync-alt"></i> {{Recharger}}</a>
+						<a class="btn btn-xs btn-default" data-mc-exec="sleepserver"><i class="fas fa-bed"></i> {{Veille}}</a>
+						<a class="btn btn-xs btn-warning" data-mc-exec="stopserver" data-mc-confirm="confirmStop"><i class="fas fa-stop"></i> {{Arrêter}}</a>
+						<a class="btn btn-xs btn-danger" data-mc-exec="killserver" data-mc-confirm="confirmKill"><i class="fas fa-skull"></i> {{Tuer}}</a>
+					</div>
+					<div class="mc-grid">
+						<div class="mc-row"><span class="mc-label">{{McMyAdmin :}}</span> <span class="mc-value" data-mc-value="backend"></span></div>
+						<div class="mc-row"><span class="mc-label">{{Minecraft :}}</span> <span class="mc-value" data-mc-value="mc"></span></div>
+					</div>
+				</div>
+			</div>
+
+			<div class="mc-section">
+				<div class="mc-section-title">{{RESSOURCES}}</div>
+				<div class="mc-section-body mc-grid">
+					<div class="mc-row"><span class="mc-label">{{CPU :}}</span> <span class="mc-value"><span data-mc-value="cpuusage"></span> %</span></div>
+					<div class="mc-row"><span class="mc-label">{{Joueurs :}}</span> <span class="mc-value"><span data-mc-value="users"></span> / <span data-mc-value="usermax"></span></span></div>
+					<div class="mc-row">
+						<span class="mc-label">{{RAM :}}</span>
+						<span class="mc-value"><span data-mc-value="ram"></span> / <span data-mc-value="rammax"></span> {{Mo}} (<span class="mc-ram-percent">-</span> %)</span>
+					</div>
+				</div>
+			</div>
+
+			<div class="mc-section">
+				<div class="mc-section-title">{{FONCTIONNEMENT}}</div>
+				<div class="mc-section-body mc-grid">
+					<div class="mc-row"><span class="mc-label">{{Démarré depuis :}}</span> <span class="mc-value" data-mc-value="starttime"></span></div>
+					<div class="mc-row"><span class="mc-label">{{Heure du serveur :}}</span> <span class="mc-value" data-mc-value="time"></span></div>
+				</div>
+			</div>
+
+			<div class="mc-section mc-if-failed">
+				<div class="mc-section-title">{{ÉCHEC}}</div>
+				<div class="mc-section-body">
+					<div class="mc-row"><span class="mc-label">{{Échec :}}</span> <span class="mc-value" data-mc-value="failed" data-mc-format="bool"></span></div>
+					<div class="mc-row"><span class="mc-label">{{Message :}}</span> <span class="mc-value" data-mc-value="failmsg"></span></div>
+				</div>
+			</div>
+
+			<div class="mc-section mc-collapsed">
+				<div class="mc-section-title">{{COMMUNICATION}} <i class="fas fa-exclamation-triangle text-danger mc-if-tries-warning"></i></div>
+				<div class="mc-section-body">
+					<div class="mc-row"><span class="mc-label">{{Dernière communication :}}</span> <span class="mc-value" data-mc-communication="last"></span></div>
+					<div class="mc-row"><span class="mc-label">{{Tentatives de reconnexion :}}</span> <span class="mc-value" data-mc-communication="tries"></span></div>
+				</div>
+			</div>
+		</div>
+
+		#part:players#
+		#part:chat#
+		#part:backups#
+		#part:config#
+	</div>
+	<script>
+		(function () {
+			'use strict';
+			var mc = window.mcmyadminWidgets && window.mcmyadminWidgets['#uid#'];
+			if (!mc) {
+				return;
+			}
+			/* Commandes proposées selon le statut renvoyé par McMyAdmin (statut absent de la liste : toutes) */
+			var ACTIONS = {
+				'-1': [],
+				'0': ['startserver'],
+				'10': ['restartserver', 'reload', 'killserver'],
+				'20': ['stopserver', 'sleepserver', 'restartserver', 'reload', 'killserver'],
+				'40': ['stopserver', 'killserver'],
+				'50': ['startserver', 'stopserver', 'restartserver', 'reload', 'killserver'],
+				'100': ['stopserver', 'restartserver', 'reload', 'killserver']
+			};
+			mc.on('state', function (value) {
+				var state = String(value === undefined || value === null ? '' : value).trim();
+				var allowed = ACTIONS.hasOwnProperty(state) ? ACTIONS[state] : null;
+				mc.qa('.mc-actions [data-mc-exec]').forEach(function (button) {
+					var visible = allowed === null || allowed.indexOf(button.getAttribute('data-mc-exec')) !== -1;
+					button.style.display = visible ? '' : 'none';
+				});
+			});
+
+			/* RAM utilisée en pourcentage */
+			function updateRam() {
+				var ram = parseFloat(mc.state.ram);
+				var max = parseFloat(mc.state.rammax);
+				var percent = (max > 0 && !isNaN(ram)) ? String(Math.round(ram * 100 / max)) : '-';
+				mc.qa('.mc-ram-percent').forEach(function (element) {
+					element.textContent = percent;
+				});
+			}
+			mc.on('ram', updateRam);
+			mc.on('rammax', updateRam);
+
+			/* Section "échec" affichée seulement si McMyAdmin signale un échec */
+			function updateFailed() {
+				var failed = mc.truthy(mc.state.failed) || String(mc.state.failmsg || '').trim() !== '';
+				mc.flag('failed', failed ? '1' : '0');
+			}
+			mc.on('failed', updateFailed);
+			mc.on('failmsg', updateFailed);
+
+			/* État de la communication de l'équipement (valeurs au moment de l'affichage) */
+			mc.ready(function () {
+				var communication = mc.data.communication || {};
+				var tries = parseInt(communication.tries, 10) || 0;
+				mc.qa('[data-mc-communication="last"]').forEach(function (element) {
+					element.textContent = communication.last || '-';
+				});
+				mc.qa('[data-mc-communication="tries"]').forEach(function (element) {
+					element.textContent = String(tries);
+				});
+				mc.flag('tries-warning', tries >= 3 ? '1' : '0');
+			});
+		})();
+	</script>
+	#part:footer#
+</div>

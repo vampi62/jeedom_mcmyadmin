@@ -1,0 +1,42 @@
+<!-- Panneau des joueurs connectés : commande info userlist (JSON [{name, ip, time}]).
+     Colonne "kick" : expulsion du joueur par la commande /kick envoyée dans la console. -->
+<div class="mc-panel mc-panel-players">
+	<div class="mc-panel-title">{{JOUEURS CONNECTÉS}} <span class="label label-default"><span data-mc-value="users"></span> / <span data-mc-value="usermax"></span></span></div>
+	<table class="table table-condensed table-bordered table-striped mc-table" data-mc-table="userlist">
+		<thead>
+			<tr><th data-mc-col="name">{{Joueur}}</th><th data-mc-col="ip">{{IP}}</th><th data-mc-col="time">{{Connecté depuis}}</th><th data-mc-col="kick"></th></tr>
+		</thead>
+		<tbody></tbody>
+	</table>
+	<div class="mc-i18n" hidden>
+		<span data-mc-text="kick">{{Expulser}}</span>
+		<span data-mc-text="confirmKick">{{Expulser ce joueur ?}}</span>
+	</div>
+</div>
+<script>
+	(function () {
+		'use strict';
+		var mc = window.mcmyadminWidgets && window.mcmyadminWidgets['#uid#'];
+		if (!mc) {
+			return;
+		}
+		mc.cells['userlist.kick'] = function (row) {
+			if (!row.name) {
+				return null;
+			}
+			var button = document.createElement('a');
+			button.className = 'btn btn-xs btn-warning';
+			button.textContent = mc.text('kick');
+			button.addEventListener('click', function () {
+				mc.confirm(mc.text('confirmKick') + ' ' + row.name, function () {
+					mc.exec('sendchat', '/kick ' + row.name);
+					// laisse le temps au serveur de traiter la commande avant de relire la liste
+					setTimeout(function () {
+						mc.exec('refresh');
+					}, 8000);
+				});
+			});
+			return button;
+		};
+	})();
+</script>

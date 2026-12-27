@@ -3,7 +3,7 @@
  *
  * Jeedom is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
+ * the Free Software Foundation, either version 2 of the License, or
  * (at your option) any later version.
  *
  * Jeedom is distributed in the hope that it will be useful,
@@ -20,7 +20,7 @@ try {
     include_file('core', 'authentification', 'php');
 
     if (!isConnect('admin')) {
-        throw new Exception(__('{{401 - Accès non autorisé}}', __FILE__));
+        throw new Exception(__('401 - Accès non autorisé', __FILE__));
     }
 
   /* Fonction permettant l'envoi de l'entête 'Content-Type: application/json'
@@ -31,7 +31,7 @@ try {
 
 
 
-    throw new Exception(__('{{Aucune méthode correspondante à}}', __FILE__) . ' : ' . init('action'));
+    throw new Exception(__('Aucune méthode correspondante à', __FILE__) . ' : ' . init('action'));
     /*     * *********Catch exeption*************** */
 }
 catch (Exception $e) {

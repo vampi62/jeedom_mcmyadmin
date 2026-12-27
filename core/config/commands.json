@@ -1,0 +1,35 @@
+{
+    "commands": [
+        { "logicalId": "state", "name": "{{Statut}}", "type": "info", "subType": "string" },
+        { "logicalId": "state_text", "name": "{{Statut (texte)}}", "type": "info", "subType": "string" },
+        { "logicalId": "failed", "name": "{{Échec}}", "type": "info", "subType": "string" },
+        { "logicalId": "failmsg", "name": "{{Message d'échec}}", "type": "info", "subType": "string" },
+        { "logicalId": "users", "name": "{{Joueurs connectés}}", "type": "info", "subType": "string" },
+        { "logicalId": "usermax", "name": "{{Joueurs maximum}}", "type": "info", "subType": "string" },
+        { "logicalId": "userlist", "name": "{{Liste des joueurs}}", "type": "info", "subType": "string" },
+        { "logicalId": "cpuusage", "name": "{{Charge CPU}}", "type": "info", "subType": "string", "unit": "%" },
+        { "logicalId": "ram", "name": "{{RAM utilisée}}", "type": "info", "subType": "string", "unit": "Mo" },
+        { "logicalId": "rammax", "name": "{{RAM maximum}}", "type": "info", "subType": "string", "unit": "Mo" },
+        { "logicalId": "starttime", "name": "{{Démarré depuis}}", "type": "info", "subType": "string" },
+        { "logicalId": "time", "name": "{{Heure du serveur}}", "type": "info", "subType": "string" },
+        { "logicalId": "backend", "name": "{{Version McMyAdmin}}", "type": "info", "subType": "string" },
+        { "logicalId": "mc", "name": "{{Version Minecraft}}", "type": "info", "subType": "string" },
+        { "logicalId": "chat", "name": "{{Messages du tchat}}", "type": "info", "subType": "string" },
+        { "logicalId": "chatoffset", "name": "{{Position du tchat}}", "type": "info", "subType": "numeric", "visible": false },
+        { "logicalId": "backuplist", "name": "{{Liste des sauvegardes}}", "type": "info", "subType": "string" },
+        { "logicalId": "configlist", "name": "{{Configuration du serveur}}", "type": "info", "subType": "string" },
+
+        { "logicalId": "refresh", "name": "{{Rafraîchir}}", "type": "action", "subType": "other" },
+        { "logicalId": "startserver", "name": "{{Démarrer}}", "type": "action", "subType": "other" },
+        { "logicalId": "stopserver", "name": "{{Arrêter}}", "type": "action", "subType": "other" },
+        { "logicalId": "restartserver", "name": "{{Redémarrer}}", "type": "action", "subType": "other" },
+        { "logicalId": "sleepserver", "name": "{{Mettre en veille}}", "type": "action", "subType": "other" },
+        { "logicalId": "reload", "name": "{{Recharger}}", "type": "action", "subType": "other" },
+        { "logicalId": "killserver", "name": "{{Tuer}}", "type": "action", "subType": "other" },
+        { "logicalId": "sendchat", "name": "{{Envoyer un message}}", "type": "action", "subType": "message", "display": { "title_disable": 1 } },
+        { "logicalId": "refresh_chat", "name": "{{Rafraîchir le tchat}}", "type": "action", "subType": "other" },
+        { "logicalId": "refresh_version", "name": "{{Rafraîchir les versions}}", "type": "action", "subType": "other" },
+        { "logicalId": "refresh_config", "name": "{{Rafraîchir la configuration}}", "type": "action", "subType": "other" },
+        { "logicalId": "refresh_backuplist", "name": "{{Rafraîchir les sauvegardes}}", "type": "action", "subType": "other" }
+    ]
+}
