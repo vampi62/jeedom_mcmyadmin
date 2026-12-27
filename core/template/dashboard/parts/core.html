@@ -109,6 +109,18 @@
 				if (message !== undefined && message !== null) {
 					options.value = {message: String(message)};
 				}
+				// Icône des éléments data-mc-spin : en rotation jusqu'à la fin de l'exécution de la commande
+				var icons = mc.qa('[data-mc-exec="' + logicalId + '"][data-mc-spin] i');
+				icons.forEach(function (icon) {
+					icon.classList.add('fa-spin');
+				});
+				var done = function () {
+					icons.forEach(function (icon) {
+						icon.classList.remove('fa-spin');
+					});
+				};
+				options.success = done;
+				options.error = done;
 				jeedom.cmd.execute(options);
 				return true;
 			},
