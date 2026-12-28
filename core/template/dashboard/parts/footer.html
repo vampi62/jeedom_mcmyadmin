@@ -1,5 +1,4 @@
-<!-- Barre de navigation entre panneaux, puis démarrage du widget.
-     Doit être le dernier élément du template (start() lie tous les éléments). -->
+<!-- Barre de navigation entre panneaux et mini onglet "Autres infos". -->
 <div class="mc-footer">
 	<div class="mc-info">
 		<i class="fas fa-info-circle" title="{{Autres infos}}"></i>
@@ -14,82 +13,3 @@
 	<i class="fas fa-save" data-mc-show-panel="backups" title="{{Sauvegardes}}"></i>
 	<i class="fas fa-database" data-mc-show-panel="config" title="{{Configuration}}"></i>
 </div>
-<script>
-	(function () {
-		'use strict';
-		var mc = window.mcmyadminWidgets && window.mcmyadminWidgets['#uid#'];
-		if (!mc) {
-			return;
-		}
-
-		/* État de la communication de l'équipement : valeurs de l'affichage, puis relues seulement
-		   quand elles sont visibles (mini onglet ouvert) ou en alerte (icône rouge) */
-		function showCommunication(communication) {
-			communication = communication || {};
-			var tries = parseInt(communication.tries, 10) || 0;
-			mc.qa('[data-mc-communication="last"]').forEach(function (element) {
-				element.textContent = communication.last || '-';
-			});
-			mc.qa('[data-mc-communication="tries"]').forEach(function (element) {
-				element.textContent = String(tries);
-			});
-			mc.flag('tries-warning', tries >= 3 ? '1' : '0');
-		}
-
-		function fetchCommunication() {
-			var element = mc.root();
-			if (!element || mc !== window.mcmyadminWidgets['#uid#']) {
-				return;
-			}
-			jeedom.eqLogic.byId({
-				id: element.getAttribute('data-eqLogic_id'),
-				noCache: true, // sans quoi le core renvoie indéfiniment la première réponse
-				noError: true,
-				success: function (eqLogic) {
-					var status = (eqLogic && eqLogic.status) || {};
-					showCommunication({last: status.lastCommunication, tries: status.numberTryWithoutSuccess});
-				}
-			});
-		}
-
-		/* Fermeture au clic en dehors ; l'écouteur n'existe que pendant l'ouverture */
-		function closeOnOutsideClick(event) {
-			var box = mc.q('.mc-info');
-			if (!box || !box.contains(event.target)) {
-				mc.flag('info', '0');
-				document.removeEventListener('click', closeOnOutsideClick, true);
-			}
-		}
-
-		function isShown(name) {
-			var element = mc.root();
-			return !!element && element.getAttribute('data-mc-' + name) === '1';
-		}
-
-		var timer = null;
-		mc.on('*', function (value, options) {
-			if (options.initial || !(isShown('info') || isShown('tries-warning'))) {
-				return;
-			}
-			// Regroupe les mises à jour qui arrivent en rafale (une requête par série)
-			clearTimeout(timer);
-			timer = setTimeout(fetchCommunication, 1000);
-		});
-
-		mc.ready(function () {
-			showCommunication(mc.data.communication);
-			mc.q('.mc-info > i').addEventListener('click', function () {
-				if (isShown('info')) {
-					mc.flag('info', '0');
-					document.removeEventListener('click', closeOnOutsideClick, true);
-				} else {
-					mc.flag('info', '1');
-					document.addEventListener('click', closeOnOutsideClick, true);
-					fetchCommunication();
-				}
-			});
-		});
-
-		mc.start();
-	})();
-</script>

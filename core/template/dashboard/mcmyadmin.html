@@ -67,57 +67,20 @@
 		#part:backups#
 		#part:config#
 	</div>
+	#part:footer#
 	<script>
+		/* Le contrôleur (mcmyadmin.js) est chargé une seule fois par page : il initialise ensuite
+		   chaque nouvel affichage du widget sans être retéléchargé ni recompilé */
 		(function () {
-			'use strict';
-			var mc = window.mcmyadminWidgets && window.mcmyadminWidgets['#uid#'];
-			if (!mc) {
-				return;
+			if (window.mcmyadminWidget) {
+				window.mcmyadminWidget.init();
+			} else if (!document.querySelector('script[data-mcmyadmin]')) {
+				var script = document.createElement('script');
+				script.src = '#mc_js#';
+				script.setAttribute('data-mcmyadmin', '');
+				script.onerror = function () { script.remove(); };
+				document.head.appendChild(script);
 			}
-			/* Commande "rafraîchir" absente ou masquée : pas d'icône, comme sur les widgets standard */
-			var refreshIcon = mc.q('.widget-name .cmd.refresh');
-			if ('#refresh_id#' === '' && refreshIcon) {
-				refreshIcon.remove();
-			}
-			/* Commandes proposées selon le statut renvoyé par McMyAdmin (statut absent de la liste : toutes) */
-			var ACTIONS = {
-				'-1': [],
-				'0': ['startserver'],
-				'10': ['restartserver', 'reload', 'killserver'],
-				'20': ['stopserver', 'sleepserver', 'restartserver', 'reload', 'killserver'],
-				'40': ['stopserver', 'killserver'],
-				'50': ['startserver', 'stopserver', 'restartserver', 'reload', 'killserver'],
-				'100': ['stopserver', 'restartserver', 'reload', 'killserver']
-			};
-			mc.on('state', function (value) {
-				var state = String(value === undefined || value === null ? '' : value).trim();
-				var allowed = ACTIONS.hasOwnProperty(state) ? ACTIONS[state] : null;
-				mc.qa('.mc-actions [data-mc-exec]').forEach(function (button) {
-					var visible = allowed === null || allowed.indexOf(button.getAttribute('data-mc-exec')) !== -1;
-					button.style.display = visible ? '' : 'none';
-				});
-			});
-
-			/* RAM utilisée en pourcentage */
-			function updateRam() {
-				var ram = parseFloat(mc.state.ram);
-				var max = parseFloat(mc.state.rammax);
-				var percent = (max > 0 && !isNaN(ram)) ? String(Math.round(ram * 100 / max)) : '-';
-				mc.qa('.mc-ram-percent').forEach(function (element) {
-					element.textContent = percent;
-				});
-			}
-			mc.on('ram', updateRam);
-			mc.on('rammax', updateRam);
-
-			/* Section "échec" affichée seulement si McMyAdmin signale un échec */
-			function updateFailed() {
-				var failed = mc.truthy(mc.state.failed) || String(mc.state.failmsg || '').trim() !== '';
-				mc.flag('failed', failed ? '1' : '0');
-			}
-			mc.on('failed', updateFailed);
-			mc.on('failmsg', updateFailed);
 		})();
 	</script>
-	#part:footer#
 </div>

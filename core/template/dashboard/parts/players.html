@@ -13,30 +13,3 @@
 		<span data-mc-text="confirmKick">{{Expulser ce joueur ?}}</span>
 	</div>
 </div>
-<script>
-	(function () {
-		'use strict';
-		var mc = window.mcmyadminWidgets && window.mcmyadminWidgets['#uid#'];
-		if (!mc) {
-			return;
-		}
-		mc.cells['userlist.kick'] = function (row) {
-			if (!row.name) {
-				return null;
-			}
-			var button = document.createElement('a');
-			button.className = 'btn btn-xs btn-warning';
-			button.textContent = mc.text('kick');
-			button.addEventListener('click', function () {
-				mc.confirm(mc.text('confirmKick') + ' ' + row.name, function () {
-					mc.exec('sendchat', '/kick ' + row.name);
-					// laisse le temps au serveur de traiter la commande avant de relire la liste
-					setTimeout(function () {
-						mc.exec('refresh');
-					}, 8000);
-				});
-			});
-			return button;
-		};
-	})();
-</script>
