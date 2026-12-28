@@ -51,9 +51,7 @@
     },
     "plugins\/mcmyadmin\/core\/template\/dashboard\/mcmyadmin.html": {
         "Arrêter": "Stop",
-        "COMMUNICATION": "COMMUNICATION",
         "CPU :": "CPU:",
-        "Dernière communication :": "Last message:",
         "Démarrer": "Start",
         "Démarré depuis :": "Started on:",
         "FONCTIONNEMENT": "HOW IT WORKS",
@@ -70,7 +68,6 @@
         "Redémarrer": "Restart",
         "SERVEUR": "SERVER",
         "Statut :": "Status:",
-        "Tentatives de reconnexion :": "Reconnection attempts:",
         "Tuer": "Kill",
         "Veille": "Monitoring",
         "ÉCHEC": "FAILURE",
@@ -104,11 +101,14 @@
         "oui": "Yes"
     },
     "plugins\/mcmyadmin\/core\/template\/dashboard\/parts\/footer.html": {
+        "Autres infos": "Other info",
         "Configuration": "Configuration",
+        "Dernière communication :": "Last message:",
         "Joueurs": "Players",
         "Menu": "Menu",
         "Sauvegardes": "Backups",
-        "Tchat": "Chat"
+        "Tchat": "Chat",
+        "Tentatives de reconnexion :": "Reconnection attempts:"
     },
     "plugins\/mcmyadmin\/core\/template\/dashboard\/parts\/players.html": {
         "Connecté depuis": "Online since",

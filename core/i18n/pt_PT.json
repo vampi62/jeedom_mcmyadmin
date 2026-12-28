@@ -51,9 +51,7 @@
     },
     "plugins\/mcmyadmin\/core\/template\/dashboard\/mcmyadmin.html": {
         "Arrêter": "Parar",
-        "COMMUNICATION": "COMUNICAÇÃO",
         "CPU :": "CPU:",
-        "Dernière communication :": "Última comunicação:",
         "Démarrer": "Iniciar",
         "Démarré depuis :": "Iniciado em:",
         "FONCTIONNEMENT": "FUNCIONAMENTO",
@@ -70,7 +68,6 @@
         "Redémarrer": "Reiniciar",
         "SERVEUR": "SERVIDOR",
         "Statut :": "Estado:",
-        "Tentatives de reconnexion :": "Tentativas de restabelecimento da ligação:",
         "Tuer": "Eliminar",
         "Veille": "Monitorização",
         "ÉCHEC": "FALHA",
@@ -104,11 +101,14 @@
         "oui": "Sim"
     },
     "plugins\/mcmyadmin\/core\/template\/dashboard\/parts\/footer.html": {
+        "Autres infos": "Outras informações",
         "Configuration": "Configuração",
+        "Dernière communication :": "Última comunicação:",
         "Joueurs": "Jogadores",
         "Menu": "Cardápio",
         "Sauvegardes": "Backups",
-        "Tchat": "Chat"
+        "Tchat": "Chat",
+        "Tentatives de reconnexion :": "Tentativas de restabelecimento da ligação:"
     },
     "plugins\/mcmyadmin\/core\/template\/dashboard\/parts\/players.html": {
         "Connecté depuis": "Ligado desde",

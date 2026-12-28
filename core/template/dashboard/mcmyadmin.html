@@ -1,12 +1,12 @@
-<div class="eqLogic eqLogic-widget allowResize mcmyadmin-widget #custom_layout# #eqLogic_class# #class# #category#"
+<div class="eqLogic eqLogic-widget text-center allowResize mcmyadmin-widget #custom_layout# #eqLogic_class# #class# #category#"
 	style="width:#width#; height:#height#; min-height:150px; min-width:140px; position:relative; #style#"
 	data-eqType="#eqType#" data-eqLogic_id="#id#" data-eqLogic_uid="#uid#" data-version="#version#"
 	data-translate-category="#translate_category#" data-category="#category#" data-tags="#tags#" data-mc-panel="menu">
 	<!-- Widget McMyAdmin : serveur Minecraft (statut et commandes, joueurs, tchat, sauvegardes, configuration) -->
 	<span class="statusCmd"></span>
 	<div class="widget-name">
+		<span class="cmd refresh pull-right cursor" data-cmd_id="#refresh_id#" data-mc-exec="refresh" title="{{Rafraîchir}}"><i class="fas fa-sync"></i></span>
 		<a href="#eqLink#">#name_display# <span class="object_name">#object_name#</span></a>
-		<span class="pull-right cursor" data-mc-exec="refresh" data-mc-spin title="{{Rafraîchir}}"><i class="fas fa-sync"></i></span>
 	</div>
 	#part:core#
 	<div class="mc-body">
@@ -60,14 +60,6 @@
 					<div class="mc-row"><span class="mc-label">{{Message :}}</span> <span class="mc-value" data-mc-value="failmsg"></span></div>
 				</div>
 			</div>
-
-			<div class="mc-section mc-collapsed">
-				<div class="mc-section-title">{{COMMUNICATION}} <i class="fas fa-exclamation-triangle text-danger mc-if-tries-warning"></i></div>
-				<div class="mc-section-body">
-					<div class="mc-row"><span class="mc-label">{{Dernière communication :}}</span> <span class="mc-value" data-mc-communication="last"></span></div>
-					<div class="mc-row"><span class="mc-label">{{Tentatives de reconnexion :}}</span> <span class="mc-value" data-mc-communication="tries"></span></div>
-				</div>
-			</div>
 		</div>
 
 		#part:players#
@@ -81,6 +73,11 @@
 			var mc = window.mcmyadminWidgets && window.mcmyadminWidgets['#uid#'];
 			if (!mc) {
 				return;
+			}
+			/* Commande "rafraîchir" absente ou masquée : pas d'icône, comme sur les widgets standard */
+			var refreshIcon = mc.q('.widget-name .cmd.refresh');
+			if ('#refresh_id#' === '' && refreshIcon) {
+				refreshIcon.remove();
 			}
 			/* Commandes proposées selon le statut renvoyé par McMyAdmin (statut absent de la liste : toutes) */
 			var ACTIONS = {
@@ -120,46 +117,6 @@
 			}
 			mc.on('failed', updateFailed);
 			mc.on('failmsg', updateFailed);
-
-			/* État de la communication de l'équipement : valeurs à l'affichage, puis relues à chaque mise à jour d'une commande */
-			function showCommunication(communication) {
-				communication = communication || {};
-				var tries = parseInt(communication.tries, 10) || 0;
-				mc.qa('[data-mc-communication="last"]').forEach(function (element) {
-					element.textContent = communication.last || '-';
-				});
-				mc.qa('[data-mc-communication="tries"]').forEach(function (element) {
-					element.textContent = String(tries);
-				});
-				mc.flag('tries-warning', tries >= 3 ? '1' : '0');
-			}
-			var communicationTimer = null;
-			function refreshCommunication() {
-				clearTimeout(communicationTimer);
-				// Regroupe les mises à jour qui arrivent en rafale (une requête par série)
-				communicationTimer = setTimeout(function () {
-					var element = mc.root();
-					if (!element || mc !== window.mcmyadminWidgets['#uid#']) {
-						return;
-					}
-					jeedom.eqLogic.byId({
-						id: element.getAttribute('data-eqLogic_id'),
-						noError: true,
-						success: function (eqLogic) {
-							var status = (eqLogic && eqLogic.status) || {};
-							showCommunication({last: status.lastCommunication, tries: status.numberTryWithoutSuccess});
-						}
-					});
-				}, 500);
-			}
-			mc.ready(function () {
-				showCommunication(mc.data.communication);
-			});
-			mc.on('*', function (value, options) {
-				if (!options.initial) {
-					refreshCommunication();
-				}
-			});
 		})();
 	</script>
 	#part:footer#

@@ -1,13 +1,15 @@
 <!-- Socle du widget mcmyadmin : styles, textes traduits et contrôleur JS.
      Inclus en premier par le template (fragment "core"). -->
 <style>
-	.mcmyadmin-widget .widget-name { text-align: center; padding: 0 24px; }
-	.mcmyadmin-widget .widget-name .pull-right { position: absolute; top: 4px; right: 6px; }
-	.mcmyadmin-widget .widget-name .pull-right i { color: var(--eqTitle-color) !important; }
-	.mcmyadmin-widget .widget-name .pull-right i:hover { color: var(--linkHoverLight-color) !important; }
 	.mcmyadmin-widget .mc-body { position: absolute; top: 28px; bottom: 24px; left: 0; right: 0; overflow: auto; padding: 0 6px; text-align: center; }
 	.mcmyadmin-widget .mc-footer { position: absolute; bottom: 0; left: 0; right: 0; height: 22px; text-align: right; padding-right: 6px; }
 	.mcmyadmin-widget .mc-footer i { margin-left: 8px; cursor: pointer; }
+	/* Mini onglet "Autres infos", à gauche du pied du widget */
+	.mcmyadmin-widget .mc-info { float: left; }
+	.mcmyadmin-widget .mc-info > i { margin-left: 6px; font-size: 0.9em; }
+	.mcmyadmin-widget .mc-info-popover { display: none; position: absolute; bottom: 22px; left: 4px; z-index: 10; max-width: calc(100% - 8px); box-sizing: border-box; padding: 5px 8px; text-align: left; border: 1px solid var(--txt-color, #777); border-radius: 5px; background: var(--bg-modal-color, #474646); }
+	.mcmyadmin-widget[data-mc-info="1"] .mc-info-popover { display: block; }
+	.mcmyadmin-widget[data-mc-tries-warning="1"] .mc-info > i { color: var(--al-danger-color, red) !important; }
 	.mcmyadmin-widget .mc-panel { display: none; }
 	.mcmyadmin-widget[data-mc-panel="menu"] .mc-panel-menu,
 	.mcmyadmin-widget[data-mc-panel="players"] .mc-panel-players,
@@ -31,8 +33,7 @@
 	.mcmyadmin-widget table.mc-table thead th { position: sticky; top: 0; z-index: 1; white-space: nowrap; }
 	.mcmyadmin-widget table.mc-table td.mc-empty { text-align: center; opacity: 0.7; }
 	/* Visibilité selon l'état du serveur (attributs data-mc-* posés sur la racine du widget) */
-	.mcmyadmin-widget:not([data-mc-failed="1"]) .mc-if-failed,
-	.mcmyadmin-widget:not([data-mc-tries-warning="1"]) .mc-if-tries-warning { display: none !important; }
+	.mcmyadmin-widget:not([data-mc-failed="1"]) .mc-if-failed { display: none !important; }
 </style>
 <div class="mc-data" hidden data-json="#mc_data#"></div>
 <div class="mc-i18n" hidden>
@@ -109,18 +110,6 @@
 				if (message !== undefined && message !== null) {
 					options.value = {message: String(message)};
 				}
-				// Icône des éléments data-mc-spin : en rotation jusqu'à la fin de l'exécution de la commande
-				var icons = mc.qa('[data-mc-exec="' + logicalId + '"][data-mc-spin] i');
-				icons.forEach(function (icon) {
-					icon.classList.add('fa-spin');
-				});
-				var done = function () {
-					icons.forEach(function (icon) {
-						icon.classList.remove('fa-spin');
-					});
-				};
-				options.success = done;
-				options.error = done;
 				jeedom.cmd.execute(options);
 				return true;
 			},
@@ -281,6 +270,17 @@
 
 		/* Liaisons des éléments du widget (appelée par start) */
 		function bindDom() {
+			/* ---- Repères des commandes action : le core anime l'icône "rafraîchir" du widget qui contient .cmd[data-cmd_id] ---- */
+			var markers = mc.q('.mc-data');
+			Object.keys(data.cmds).forEach(function (logicalId) {
+				if (data.cmds[logicalId].type === 'action' && logicalId !== 'refresh') {
+					var marker = document.createElement('span');
+					marker.className = 'cmd';
+					marker.setAttribute('data-cmd_id', data.cmds[logicalId].id);
+					markers.appendChild(marker);
+				}
+			});
+
 			/* ---- Boutons d'action : data-mc-exec (logicalId), data-mc-confirm (clé du texte de confirmation) ---- */
 			mc.qa('[data-mc-exec]').forEach(function (element) {
 				element.addEventListener('click', function () {
